@@ -14,18 +14,31 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 
 ## 1. Servidor del cliente (lo hace quien administra el hosting)
 
-1. **Usuario SFTP propio** para el blog, confinado a la carpeta `/blog/` (chroot). Una web = un usuario. Mejor con **clave SSH** que con contraseña.
+1. **Usuario SFTP o FTPS propio** para el blog, confinado a la carpeta `/blog/` (chroot). Una web = un usuario.
+   - **SFTP (por SSH, puerto 22) es lo recomendado**: mejor con **clave SSH** que con contraseña.
+   - **FTPS (FTP con TLS explícito, puerto 21)** para los hostings que no ofrecen SSH (frecuente en hosting compartido o en Plesk con la terminal desactivada). Solo contraseña. El **FTP sin cifrar no se admite**. Ver «FTPS» más abajo.
    - Si el usuario está confinado a `/blog/`, en el panel el «Directorio remoto» será `/`.
-   - Si ve toda la web, será `/blog/`. El CMS nunca escribe fuera de ese directorio.
+   - Si ve toda la web, será `/blog/`; en Plesk, con el usuario del sitio confinado a su carpeta, suele ser `/httpdocs/blog`. El CMS nunca escribe fuera de ese directorio.
 2. **Carpeta `/blog/` creada** y con permiso de escritura para ese usuario.
 3. **Apache permite `.htaccess` en `/blog/`**: `AllowOverride FileInfo` (reglas `RewriteRule`) y `Options +FollowSymLinks` (o `SymLinksIfOwnerMatch`).
 4. **`/blog/` no ejecuta PHP** (defensa adicional: si alguien subiera un `.php`, no se ejecuta).
 5. **Cloudflare**: el CMS comprueba cada publicación pidiendo la URL pública. Si Cloudflare tiene un desafío para bots, esa petición puede recibir un 403 y el artículo quedará en «error». Soluciones, por orden de preferencia: permitir la IP del CMS en Cloudflare, o desactivar «Verificar la URL pública» en ese blog (se pierde esa comprobación).
 6. **Cabecera y pie compartidos (opcional, recomendado):** `mod_include` activo y `AllowOverride Options` (además de `FileInfo`) en `/blog/`. Sin eso el panel no permite activarlo (lo detecta antes de tocar nada) y el blog funciona igual con la cabecera copiada en cada página. Un `Options` que el servidor no permite da un 500 en todo `/blog/`: por eso la comprobación se hace en una carpeta aparte.
-7. **Salida SFTP desde el CMS**: el puerto 22 (o el que sea) del servidor del cliente debe ser alcanzable desde el servidor del CMS.
-8. Anotar: servidor, puerto, usuario, método de autenticación y, si se puede, la **huella SHA-256 del servidor** (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`). Se necesita para el paso 3.4.
+7. **Salida desde el CMS**: el puerto del servidor del cliente (22 para SFTP; 21 **y el rango de puertos pasivos** para FTPS) debe ser alcanzable desde el servidor del CMS. Si el CMS y el cliente están en el mismo servidor, comprobar que el servidor puede conectarse a su propia IP pública (si no, usar `127.0.0.1`).
+8. Anotar: servidor, puerto, usuario, método de autenticación y, si se puede, la **huella SHA-256**: la de la clave SSH (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`) o la del certificado del servidor FTPS (`openssl x509 -in certificado.pem -noout -fingerprint -sha256`). Se necesita para el paso 3.4.
 
-**Comprobación:** con un cliente SFTP cualquiera (FileZilla, `sftp`), entrar con el usuario nuevo, crear un archivo en la carpeta y borrarlo. Comprobar que no se puede subir a un nivel superior.
+**Comprobación:** con un cliente SFTP/FTPS cualquiera (FileZilla, `sftp`), entrar con el usuario nuevo, crear un archivo en la carpeta y borrarlo. Comprobar que no se puede subir a un nivel superior.
+
+### FTPS (para hostings sin SSH)
+
+- **Protocolo:** FTP con TLS explícito (`AUTH TLS`, normalmente puerto 21). El canal de control **y el de datos** van cifrados. No se admite FTP en claro ni TLS implícito (puerto 990).
+- **El servidor del CMS necesita la extensión PHP `ftp`** (en Plesk: *Ajustes de PHP* del sitio → marcar `ftp`). Sin ella, el panel avisa y no permite publicar.
+- **Certificado del servidor.** PHP cifra la conexión pero no verifica el certificado, así que el CMS lo comprueba aparte **antes de enviar el usuario y la contraseña**, en cada conexión:
+  - **Certificado de una autoridad** (Let's Encrypt…) y válido para el nombre del servidor: queda como «autoridad» y se valida siempre; **las renovaciones no bloquean el blog**.
+  - **Autofirmado, o emitido para otro nombre** (lo normal en el certificado por defecto de un hosting): se **fija su huella**. Si el servidor lo cambia (p. ej. al renovarlo), el blog deja de publicar hasta que un administrador confirme la nueva huella, igual que con SFTP.
+  - Es una comprobación **previa**, no sobre la misma conexión (el cliente FTP de PHP no lo permite). Protege de un servidor suplantado, no de un atacante que controle la red en ese instante.
+- **Modo pasivo.** El CMS usa FTP pasivo y la IP del servidor de control (ignora la IP que anuncie PASV, que detrás de un NAT suele ser interna). El hosting debe tener abierto su rango de puertos pasivos.
+- **Si «Probar conexión» falla** con «No se pudo conectar» tras mostrar el certificado, casi siempre es el canal de datos (puertos pasivos cerrados por el cortafuegos, o TLS en el canal de datos). El motivo exacto queda en `storage/logs/laravel.log` («la prueba de escritura FTPS falló»).
 
 ## 2. Plantilla (desarrollo)
 
@@ -39,9 +52,9 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 ## 3. Alta en el panel (superadmin)
 
 1. **Blogs → Nuevo blog**. Nombre, dominio, URL base, idioma, zona horaria, plantilla y artículos por página.
-2. **Conexión SFTP**: servidor, puerto, usuario, autenticación (clave o contraseña) y secreto. Se guarda cifrado y no se vuelve a mostrar. Directorio remoto según §1.1.
-3. **Probar conexión**. El CMS conecta, muestra la **huella del servidor** y escribe y borra un archivo de prueba.
-4. **Comparar la huella** con la que dio quien administra el hosting y pulsar «Confirmar huella y conectar». Si no coincide, **no confirmar**: algo está mal. Sin huella confirmada el CMS se niega a publicar.
+2. **Conexión**: protocolo (**SFTP** o **FTPS**), servidor, puerto (22 / 21; cambia solo al elegir el protocolo), usuario, autenticación (clave o contraseña; FTPS solo contraseña) y secreto. Se guarda cifrado y no se vuelve a mostrar. Directorio remoto según §1.1.
+3. **Probar conexión**. El CMS conecta, muestra la **huella del servidor** (en FTPS, la del **certificado**, indicando si lo avala una autoridad) y escribe y borra un archivo de prueba.
+4. **Comparar la huella** con la que dio quien administra el hosting y pulsar «Confirmar huella y conectar». Si no coincide, **no confirmar**: algo está mal. Sin huella confirmada el CMS se niega a publicar. Cambiar el servidor, el puerto o el protocolo de un blog obliga a confirmar de nuevo.
 5. El blog debe quedar en **«Conectado»**.
 
 6. **Categorías** (*Blog → Categorías*): crear las del cliente **antes de publicar nada**: un blog nuevo no trae ninguna (no se crea una «General» sola) y no se puede publicar un artículo sin categoría. Los artículos nuevos nacen sin categoría y quien edita elige al menos una; la primera que marca es la principal (la de la URL). Opcional: una «categoría de reserva» (solo la usa la importación de WordPress para las entradas sin categoría). El nombre se puede cambiar; el slug (la carpeta pública) no, una vez creado.
@@ -105,7 +118,8 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 | Sospecho que alguien tocó archivos a mano | Ficha del blog → **Comprobar el servidor** → **Corregir diferencias** |
 | ¿Quién cambió qué? | Menú **Actividad** (por blog, persona y tipo) y la sección «Actividad del artículo» |
 | Un artículo quedó en «error» | Abrirlo → **Reintentar**. El contenido siempre se conserva |
-| Cambió la huella del servidor | El CMS bloquea las publicaciones. Confirmar con quien administra el hosting si fue un cambio legítimo y entonces «Probar conexión» → confirmar |
+| Cambió la huella del servidor (o su certificado, en FTPS) | El CMS bloquea las publicaciones. Confirmar con quien administra el hosting si fue un cambio legítimo y entonces «Probar conexión» → confirmar |
+| Un hosting solo ofrece FTP (sin SSH) | Elegir **FTPS** en el blog (§1, «FTPS»). Si tampoco ofrece TLS, no se puede publicar por ese hosting: pedir que lo activen |
 | Limpiar imágenes que nadie usa | Automático cada noche (14 días de gracia); a mano: `php artisan blog:clean-media --dry-run` |
 
 ## Blogs publicados antes de las categorías
@@ -125,8 +139,8 @@ Nada se rompe al actualizar el CMS: los artículos antiguos (`000123-slug.html` 
 
 ## Lista final de aceptación
 
-- [ ] Usuario SFTP confinado y probado; `/blog/` sin PHP.
-- [ ] Blog «Conectado», huella confirmada y comparada con el administrador del hosting.
+- [ ] Usuario SFTP/FTPS confinado y probado; `/blog/` sin PHP. Si es FTPS, extensión `ftp` activa en el CMS y puertos pasivos abiertos.
+- [ ] Blog «Conectado», huella (o certificado) confirmada y comparada con el administrador del hosting.
 - [ ] Plantilla validada; artículo de prueba idéntico en diseño al resto de la web (escritorio y móvil).
 - [ ] `/blog/`, `/blog/sitemap.xml`, el listado de una categoría y un artículo responden 200; una URL con barra final redirige a la de sin barra.
 - [ ] Categorías creadas y artículo de prueba con categoría principal y secundaria.

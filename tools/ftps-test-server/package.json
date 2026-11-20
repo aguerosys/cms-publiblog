@@ -1,0 +1,6 @@
+{
+  "name": "publiblog-ftps-test-server",
+  "private": true,
+  "description": "Servidor FTPS local para probar la publicación real de Publiblog (solo desarrollo)",
+  "dependencies": { "ftp-srv": "^4.6.3" }
+}

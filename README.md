@@ -65,6 +65,12 @@ Vistas Blade en `resources/views/blogs/{plantilla}/` (`article.blade.php`, `inde
 
 `tools/sftp-test-server/` es un servidor SFTP de prueba, confinado a una carpeta y estricto como OpenSSH (ver su README). Sirve para probar huella, credenciales, cambio de huella, caída del servidor y reintentos sin tocar ningún hosting.
 
+## FTPS (hostings sin SSH)
+
+Cada blog elige su **protocolo**: SFTP (por defecto) o **FTPS** (FTP con TLS explícito; contraseña; el FTP sin cifrar no se admite). Usa `league/flysystem-ftp` y requiere la extensión PHP **`ftp`** en el servidor del CMS (en Plesk: *Ajustes de PHP* → `ftp`). El certificado del servidor se comprueba antes de enviar las credenciales, en cada conexión: si lo avala una autoridad se valida siempre (las renovaciones no bloquean el blog); si es autofirmado se fija su huella y un cambio bloquea las publicaciones hasta que un administrador lo confirma, como con SFTP. Detalles y solución de problemas en `docs/alta-de-cliente.md` («FTPS»).
+
+`tools/ftps-test-server/` es un servidor FTPS de prueba (ver su README y **su límite**: no puede transferir archivos con TLS en el canal de datos con los clientes reales; la transferencia FTPS completa solo se ha comprobado con servidores reales).
+
 ## Despliegue (Plesk, propuesta del plan)
 
 ```bash
