@@ -290,6 +290,70 @@ XML);
         $this->assertSame(1, $report->warnings());
     }
 
+    public function test_bracketed_text_that_is_not_a_shortcode_is_kept_as_written(): void
+    {
+        // Ejemplos de mensajes de WhatsApp de un blog real: antes se borraban como si fueran shortcodes.
+        $text = '<p>"Hola [Nombre], su reserva en [Nombre del Hotel] está confirmada para el [Fecha] a las [hora]. '
+            .'Rastrea su pedido en [enlace] o escriba a [correo electrónico]. Obtén un [descuento %] en [producto/servicio]."</p>';
+        $this->writeXml($this->wpPost(['content' => $text]));
+
+        $report = $this->import();
+
+        $body = $this->articleJson(Article::sole())['body_html'];
+
+        foreach (['[Nombre]', '[Nombre del Hotel]', '[Fecha]', '[hora]', '[enlace]', '[correo electrónico]', '[descuento %]', '[producto/servicio]'] as $kept) {
+            $this->assertStringContainsString($kept, $body);
+        }
+
+        $this->assertStringNotContainsString('shortcodes eliminados', $report->rows[0]['notes']);
+    }
+
+    public function test_unknown_shortcodes_with_attributes_or_closing_tags_are_still_removed(): void
+    {
+        $this->writeXml($this->wpPost(['content' => '<p>A [mi_boton url="x"] B</p><p>[destacado]Texto dentro[/destacado] [vc_row] C [contacto]</p>']));
+
+        $report = $this->import();
+
+        $body = $this->articleJson(Article::sole())['body_html'];
+        $this->assertStringNotContainsString('mi_boton', $body);
+        $this->assertStringNotContainsString('[destacado]', $body);
+        $this->assertStringNotContainsString('[/destacado]', $body);
+        $this->assertStringContainsString('Texto dentro', $body);   // el contenido del shortcode se conserva
+        $this->assertStringNotContainsString('vc_row', $body);
+        $this->assertStringContainsString('[contacto]', $body);     // sin pruebas de que sea un shortcode: es texto
+
+        $notes = $report->rows[0]['notes'];
+        $this->assertStringContainsString('[mi_boton]', $notes);
+        $this->assertStringContainsString('[destacado]', $notes);
+    }
+
+    public function test_the_dry_run_already_warns_about_the_shortcodes_it_would_remove(): void
+    {
+        $this->writeXml($this->wpPost(['content' => '<p>[gallery ids="1"] y [Nombre]</p>']));
+
+        $report = $this->import(['dry_run' => true]);
+
+        $this->assertStringContainsString('[gallery]', $report->rows[0]['notes']);
+        $this->assertStringNotContainsString('[nombre]', $report->rows[0]['notes']);
+        $this->assertSame(0, Article::count());
+    }
+
+    public function test_a_draft_listed_first_does_not_steal_the_address_of_a_published_entry(): void
+    {
+        // Caso real: un borrador anterior en el archivo con el mismo slug que una entrada publicada.
+        $this->writeXml(
+            $this->wpPost(['id' => 1, 'title' => 'Borrador', 'name' => 'mensajes-ausencia', 'status' => 'draft', 'link' => 'https://old.dialogf.com/?p=1']),
+            $this->wpPost(['id' => 2, 'title' => 'Publicada', 'name' => 'mensajes-ausencia', 'link' => 'https://old.dialogf.com/mensajes-ausencia/'])
+        );
+
+        $report = $this->import();
+
+        $this->assertSame('mensajes-ausencia', Article::where('source_ref', 'wp:2')->value('slug'));
+        $this->assertSame('mensajes-ausencia-borrador', Article::where('source_ref', 'wp:1')->value('slug'));
+        $this->assertStringContainsString('es de una entrada publicada', $report->rows[0]['notes']);
+        $this->assertStringNotContainsString('no estaba disponible', $report->rows[1]['notes']);
+    }
+
     public function test_caption_shortcode_becomes_a_figure(): void
     {
         Http::fake(['old.dialogf.com/*' => Http::response($this->jpeg, 200)]);

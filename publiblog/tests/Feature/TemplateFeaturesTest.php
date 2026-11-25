@@ -290,6 +290,14 @@ class TemplateFeaturesTest extends TestCase
         $this->assertStringNotContainsString('post__rejilla--sin-indice', $page);
     }
 
+    public function test_dialogfy_does_not_repeat_the_brand_in_titles_that_already_carry_it(): void
+    {
+        $this->blog->update(['template' => 'dialogfy']);
+        $article = $this->publishArticle('Recuperar llamadas perdidas | Dialogfy', 1);
+
+        $this->assertStringContainsString('<title>Recuperar llamadas perdidas | Dialogfy</title>', $this->remote($article->remote_path));
+    }
+
     public function test_dialogfy_article_without_enough_headings_has_no_index_and_uses_one_column(): void
     {
         $this->blog->update(['template' => 'dialogfy']);

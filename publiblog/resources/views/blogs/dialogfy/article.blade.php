@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{{ $seo->meta_title }} | Blog Dialogfy</title>
+{{-- Los títulos importados de la web actual ya suelen terminar en «| Dialogfy»: no se repite la marca. --}}
+<title>{{ str_contains(mb_strtolower($seo->meta_title), 'dialogfy') ? $seo->meta_title : $seo->meta_title.' | Blog Dialogfy' }}</title>
 <meta name="description" content="{{ $seo->meta_description }}" />
 <link rel="canonical" href="{{ $seo->canonical }}" />
 <meta name="blog-article-id" content="{{ $article->public_id }}">

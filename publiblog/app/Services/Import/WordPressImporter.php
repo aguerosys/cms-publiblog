@@ -44,6 +44,9 @@ class WordPressImporter
 
     private string $sourceHost = '';
 
+    /** @var array<string,string> slug de cada entrada publicada => su ID de WordPress */
+    private array $publishedSlugs = [];
+
     /** @var array<string,array{id:int,name:string}> categorías de WordPress: nicename => id y nombre */
     private array $terms = [];
 
@@ -113,6 +116,7 @@ class WordPressImporter
         $this->categorySlugs = [];
         $this->noted = [];
         $this->sourceHost = '';
+        $this->publishedSlugs = [];
 
         $this->walk($file, function (\SimpleXMLElement $item) use ($blog) {
             $wp = $item->children('wp', true);
@@ -125,6 +129,10 @@ class WordPressImporter
                 ];
             } elseif ($type === 'post') {
                 $slug = $this->slugs->normalize(rawurldecode((string) $wp->post_name));
+
+                if ($slug !== '' && (string) $wp->status === 'publish') {
+                    $this->publishedSlugs[$slug] ??= (string) $wp->post_id;
+                }
 
                 if ($slug !== '') {
                     // La URL nueva lleva la categoría principal: /blog/{categoria}/{slug}.
@@ -253,13 +261,15 @@ class WordPressImporter
             return;
         }
 
-        $slug = $this->resolveSlug($blog, (string) $wp->post_name, $title, $notes);
+        $slug = $this->resolveSlug($blog, (string) $wp->post_name, $title, $wpId, $notes);
         [$categoryIds, $primaryId, $primarySlug] = $this->resolveCategories($blog, $item, $notes, (bool) $options['dry_run']);
         $publishedAt = $this->date($blog, $wp);
         $raw = (string) $item->children('content', true)->encoded;
         $notes = array_merge($notes, $this->unsupportedIn($raw));
 
         if ($options['dry_run']) {
+            $this->convertBody($raw, $blog, $notes); // no escribe nada: solo para que la simulación avise de lo que se quitaría
+
             $report->add($wpId, $title, ImportReport::DRY_RUN, '', $oldUrl, $blog->blogUrl().'/'.$primarySlug.'/'.$slug, $notes);
 
             return;
@@ -463,18 +473,29 @@ class WordPressImporter
         $this->storage->writeJson($article->blog_id, $article->public_id, $json);
     }
 
-    private function resolveSlug(Blog $blog, string $postName, string $title, array &$notes): string
+    private function resolveSlug(Blog $blog, string $postName, string $title, string $wpId, array &$notes): string
     {
         $slug = $this->slugs->normalize(rawurldecode($postName));
 
-        if ($slug !== '' && $this->slugs->isValid($slug) && ! $this->slugs->isReserved($slug) && ! $this->slugs->isTaken($blog, $slug)) {
+        // La dirección de una entrada PUBLICADA es suya aunque un borrador (u otra entrada) con el mismo slug se
+        // importe antes: si no, la publicada cambiaría de URL y perdería su posicionamiento.
+        $reserved = fn (string $s) => isset($this->publishedSlugs[$s]) && $this->publishedSlugs[$s] !== $wpId;
+
+        if ($slug !== '' && $this->slugs->isValid($slug) && ! $this->slugs->isReserved($slug) && ! $reserved($slug) && ! $this->slugs->isTaken($blog, $slug)) {
             return $slug;
         }
 
         $new = $this->slugs->unique($blog, $slug !== '' ? $slug : $title);
-        $notes[] = $slug === ''
-            ? "sin slug en WordPress: se generó «{$new}»"
-            : "el slug «{$slug}» no estaba disponible: se usó «{$new}» (los enlaces antiguos a esta entrada necesitarán redirección)";
+
+        if ($reserved($new)) {
+            $new = $this->slugs->unique($blog, rtrim(mb_substr($new, 0, 60), '-').'-borrador');
+        }
+
+        $notes[] = match (true) {
+            $slug === '' => "sin slug en WordPress: se generó «{$new}»",
+            $reserved($slug) => "el slug «{$slug}» es de una entrada publicada: a esta se le dio «{$new}»",
+            default => "el slug «{$slug}» no estaba disponible: se usó «{$new}» (los enlaces antiguos a esta entrada necesitarán redirección)",
+        };
 
         return $new;
     }
@@ -514,9 +535,15 @@ class WordPressImporter
             return $m[1];
         }, $html) ?? $html;
 
-        // Otros shortcodes ([gallery], [embed]...): no se pueden conservar.
+        // Otros shortcodes ([gallery], [embed]...): no se pueden conservar. Un texto entre corchetes que NO es un
+        // shortcode ([Nombre], [fecha] en un ejemplo de mensaje) se deja tal cual: es contenido del artículo.
         $removed = [];
-        $html = preg_replace_callback('/\[\/?([a-z_][\w-]*)(?:\s[^\]]*)?\]/i', function ($m) use (&$removed) {
+        $source = $html;
+        $html = preg_replace_callback('/\[\/?([a-z_][\w-]*)(?:\s[^\]]*)?\]/i', function ($m) use (&$removed, $source) {
+            if (! $this->isShortcode($m[0], $m[1], $source)) {
+                return $m[0];
+            }
+
             $removed[strtolower($m[1])] = true;
 
             return '';
@@ -535,6 +562,25 @@ class WordPressImporter
         $html = preg_replace('/<a\b[^>]*href=["\'][^"\']+\.(?:jpe?g|png|webp|gif)(?:\?[^"\']*)?["\'][^>]*>\s*(<img\b[^>]*>)\s*<\/a>/i', '$1', $html) ?? $html;
 
         return $this->rewriteLinks($html, $blog, $notes);
+    }
+
+    /**
+     * ¿`[algo]` es un shortcode de WordPress y no un texto del artículo? Lo es si es uno conocido (del núcleo o de
+     * plugins habituales), si lleva atributos (`[algo id="3"]`) o si el contenido tiene su cierre (`[/algo]`).
+     * Los nombres de shortcode distinguen mayúsculas: `[Enlace]` o `[Nombre del Hotel]` son texto.
+     */
+    private function isShortcode(string $match, string $name, string $content): bool
+    {
+        $known = [
+            'gallery', 'embed', 'audio', 'video', 'playlist', 'caption', 'wp_caption', 'contact-form-7', 'contact-form',
+            'gravityform', 'wpforms', 'ninja_form', 'ninja_forms', 'rev_slider', 'layerslider', 'ez-toc', 'lwptoc', 'adsense',
+            'products', 'product_page', 'recent_products', 'woocommerce_cart', 'woocommerce_checkout', 'elementor-template',
+        ];
+
+        return in_array($name, $known, true)
+            || preg_match('/^(?:vc_|et_pb_|fusion_|su_|av_|tve_|wp_)/', $name)
+            || preg_match('/\s[\w-]+\s*=/', $match)
+            || str_contains($content, '[/'.$name.']');
     }
 
     /** Equivalente simplificado de wpautop: bloques separados por línea en blanco → <p>. */
