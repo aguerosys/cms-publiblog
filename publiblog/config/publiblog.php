@@ -50,6 +50,10 @@ return [
     // Artículos que procesa cada trabajo de la regeneración masiva.
     'regenerate_batch' => (int) env('PUBLIBLOG_REGENERATE_BATCH', 25),
 
+    // Artículos por lote en las acciones masivas (publicar, pasar a borrador, eliminar). Tras cada lote se
+    // actualizan el .htaccess, el listado y el sitemap; con lotes pequeños cada trabajo dura poco.
+    'bulk_batch' => (int) env('PUBLIBLOG_BULK_BATCH', 10),
+
     // Comprobar cada lunes que los servidores de los clientes coinciden con el CMS (lee por SFTP todos los artículos).
     'verify_weekly' => (bool) env('PUBLIBLOG_VERIFY_WEEKLY', false),
 

@@ -32,7 +32,7 @@ class BlogRegenerate extends Command
         }
 
         if ($regenerator->isRunning($blog)) {
-            $this->error('Ya hay una regeneración de este blog en curso.');
+            $this->error('Ya hay una regeneración, importación o acción masiva en curso en este blog.');
 
             return self::FAILURE;
         }

@@ -54,19 +54,7 @@ class ArticlePublisher
             $this->storage->writeHtml($blog->id, $article->public_id, $html);
             $hash = $this->renderer->hash($html);
 
-            foreach ($this->media->usedMedia($blog, $json) as $media) {
-                if ($media->uploaded_at === null || ! $fs->fileExists($media->remote_path)) {
-                    $stream = Storage::disk('blogs')->readStream($media->local_path);
-                    $fs->writeStream($media->remote_path, $stream);
-
-                    if (is_resource($stream)) {
-                        fclose($stream);
-                    }
-
-                    $media->forceFill(['uploaded_at' => now()])->save();
-                    $this->count($deployment);
-                }
-            }
+            $this->count($deployment, $this->uploadMedia($fs, $blog, $json));
 
             $this->place($fs, $article, $json, $html, $deployment);
 
@@ -126,6 +114,34 @@ class ArticlePublisher
     }
 
     /**
+     * Sube las imágenes del artículo que el servidor todavía no tiene.
+     *
+     * @return int imágenes subidas
+     */
+    public function uploadMedia(FilesystemOperator $fs, Blog $blog, array $json): int
+    {
+        $uploaded = 0;
+
+        foreach ($this->media->usedMedia($blog, $json) as $media) {
+            if ($media->uploaded_at !== null && $fs->fileExists($media->remote_path)) {
+                continue;
+            }
+
+            $stream = Storage::disk('blogs')->readStream($media->local_path);
+            $fs->writeStream($media->remote_path, $stream);
+
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            $media->forceFill(['uploaded_at' => now()])->save();
+            $uploaded++;
+        }
+
+        return $uploaded;
+    }
+
+    /**
      * Sube el HTML a su sitio: `{categoria-principal}/{slug}.html`. Si el artículo estaba publicado en
      * otro sitio (cambió de categoría principal, o es de antes de las categorías), retira el archivo viejo
      * y recuerda la URL antigua para redirigirla con un 301.
@@ -160,6 +176,14 @@ class ArticlePublisher
             }
 
             $article->addRedirect($oldUrl);
+        }
+
+        // Primera publicación de una entrada importada: su URL de WordPress (si era de este dominio y de dentro
+        // de /blog/) redirige a la nueva, la publique la importación, una acción masiva o una persona.
+        if ($article->first_published_at === null
+            && ! empty($json['import']['url'])
+            && ($source = ArticleLocator::redirectSource($article->blog, (string) $json['import']['url']))) {
+            $article->addRedirect($source);
         }
 
         $article->timestamps = false;

@@ -46,10 +46,12 @@ class BlogRegenerator
     ) {
     }
 
+    /** ¿Hay en el blog una operación sobre muchos artículos (regeneración, importación o acción masiva)? */
     public function isRunning(Blog $blog): bool
     {
         return Deployment::where('blog_id', $blog->id)
-            ->whereIn('action', ['regenerate', 'import'])
+            ->whereNull('article_id')
+            ->whereIn('action', ['regenerate', 'import', ...array_values(BulkArticles::ACTIONS)])
             ->whereIn('status', [Deployment::STATUS_QUEUED, Deployment::STATUS_RUNNING])
             ->exists();
     }
@@ -87,7 +89,7 @@ class BlogRegenerator
         }
 
         if ($this->isRunning($blog)) {
-            return ['ok' => false, 'files' => 0, 'message' => 'hay una regeneración en curso'];
+            return ['ok' => false, 'files' => 0, 'message' => 'hay una regeneración en curso, una importación o una acción masiva'];
         }
 
         @set_time_limit((int) config('publiblog.publish.time_limit'));
@@ -393,11 +395,6 @@ class BlogRegenerator
 
             $media->forceFill(['uploaded_at' => now()])->save();
             $deployment->files_count++;
-        }
-
-        // La URL que tenía en WordPress (si era de este mismo dominio y de dentro de /blog/) redirige a la nueva.
-        if (! empty($json['import']['url']) && ($old = ArticleLocator::redirectSource($blog, (string) $json['import']['url']))) {
-            $article->addRedirect($old);
         }
 
         $this->publisher->place($fs, $article, $json, $html, $deployment);

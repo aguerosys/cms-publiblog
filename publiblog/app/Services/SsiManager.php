@@ -86,7 +86,7 @@ class SsiManager
     private function precondition(Blog $blog): ?string
     {
         if ($this->regenerator->isRunning($blog)) {
-            return 'Hay una regeneración en curso. Espera a que termine.';
+            return 'Hay una regeneración en curso, una importación o una acción masiva. Espera a que termine.';
         }
 
         if (! $blog->canPublish()) {

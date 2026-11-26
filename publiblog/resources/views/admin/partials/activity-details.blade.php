@@ -15,6 +15,7 @@
     </ul>
 @else
     <p class="mt-1 text-xs text-gray-500">
+        @isset($d['bulk']) {{ ['publish' => 'Publicar', 'draft' => 'Pasar a borrador', 'delete' => 'Eliminar'][$d['bulk']] ?? $d['bulk'] }}: @endisset
         @isset($d['fields']) Campos: {{ implode(', ', $d['fields']) }}. @endisset
         @isset($d['blogs']) Blogs: {{ is_array($d['blogs']) && isset($d['blogs']['antes']) ? implode(', ', $d['blogs']['antes']).' → '.implode(', ', $d['blogs']['después']) : implode(', ', (array) $d['blogs']) }}. @endisset
         @isset($d['error']) {{ $d['error'] }} @endisset

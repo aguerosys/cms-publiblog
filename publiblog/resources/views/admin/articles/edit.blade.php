@@ -6,7 +6,8 @@
     $slugLocked = $article->slugIsLocked();
     $v = fn ($key, $default = '') => old($key, $default);
     $lastDeployment = $deployments->first();
-    $busy = \App\Services\PublishDispatcher::isBusy($article);
+    $pending = \App\Services\PublishDispatcher::pendingDeployment($article);
+    $busy = $pending !== null;
     $showRetry = ! $busy && ($article->status === 'error' || ($lastDeployment && $lastDeployment->status === 'error'));
 @endphp
 
@@ -31,7 +32,14 @@
     @if($busy)
         <div class="mb-6 flex items-center gap-3 rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-indigo-600"></span>
-            <span>{{ $lastDeployment->status === 'queued' ? 'En cola: se procesará en menos de un minuto.' : 'Subiendo al servidor del cliente…' }} Esta página se actualiza sola.</span>
+            <span>
+                @if($pending->article_id === null)
+                    Este artículo está en una acción masiva en curso.
+                @else
+                    {{ $pending->status === 'queued' ? 'En cola: se procesará en menos de un minuto.' : 'Subiendo al servidor del cliente…' }}
+                @endif
+                Esta página se actualiza sola.
+            </span>
         </div>
     @endif
 
@@ -243,7 +251,7 @@
                         @foreach($deployments as $d)
                             <li class="flex items-start justify-between gap-4 py-2">
                                 <span>
-                                    <span class="font-medium">{{ ['publish' => 'Publicación', 'update' => 'Actualización', 'unpublish' => 'Eliminación', 'regenerate' => 'Regeneración'][$d->action] ?? $d->action }}</span>
+                                    <span class="font-medium">{{ ['publish' => 'Publicación', 'update' => 'Actualización', 'unpublish' => 'Eliminación', 'draft' => 'Paso a borrador', 'regenerate' => 'Regeneración'][$d->action] ?? $d->action }}</span>
                                     @if($d->status === 'error')<span class="text-red-600"> — {{ $d->error_message }}</span>@endif
                                 </span>
                                 <span class="whitespace-nowrap text-xs text-gray-500">

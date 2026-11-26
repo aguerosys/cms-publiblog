@@ -75,6 +75,12 @@ class Article extends Model
         return $this->belongsTo(Deployment::class, 'last_deployment_id');
     }
 
+    /** Acción masiva en la que el artículo está pendiente (se vacía al tratarlo). */
+    public function bulkDeployment(): BelongsTo
+    {
+        return $this->belongsTo(Deployment::class, 'bulk_deployment_id');
+    }
+
     /** Una vez publicado, el slug ya no se puede cambiar (fase 1). */
     public function slugIsLocked(): bool
     {

@@ -171,7 +171,7 @@ class BlogController extends Controller
     public function regenerate(Request $request, Blog $blog, BlogRegenerator $regenerator): RedirectResponse
     {
         if ($regenerator->isRunning($blog)) {
-            return redirect()->route('blogs.show', $blog)->with('error', 'Ya hay una regeneración en curso.');
+            return redirect()->route('blogs.show', $blog)->with('error', 'Ya hay una regeneración en curso, una importación o una acción masiva. Espera a que termine.');
         }
 
         if (! $blog->canPublish()) {

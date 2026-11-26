@@ -30,6 +30,8 @@ class PublishDispatcher
     /** @return Deployment|null el despliegue en cola, o null si ya se ejecutó en esta petición */
     public function publish(Article $article, ?User $user): ?Deployment
     {
+        $this->assertNotInBulk($article);
+
         if (! self::queued()) {
             PublishArticle::dispatchSync($article->id, $user?->id);
 
@@ -47,6 +49,8 @@ class PublishDispatcher
 
     public function unpublish(Article $article, ?User $user): ?Deployment
     {
+        $this->assertNotInBulk($article);
+
         if (! self::queued()) {
             UnpublishArticle::dispatchSync($article->id, $user?->id);
 
@@ -64,19 +68,45 @@ class PublishDispatcher
     /** ¿Tiene el artículo una operación pendiente? */
     public static function isBusy(Article $article): bool
     {
-        $last = $article->lastDeployment;
+        return self::pendingDeployment($article) !== null;
+    }
 
-        return $last !== null
-            && in_array($last->status, [Deployment::STATUS_QUEUED, Deployment::STATUS_RUNNING], true)
-            && $last->updated_at->gt(now()->subMinutes(30));
+    /** La operación en cola o en curso que afecta al artículo: la acción masiva en la que está o la suya propia. */
+    public static function pendingDeployment(Article $article): ?Deployment
+    {
+        foreach ([$article->bulkDeployment, $article->lastDeployment] as $deployment) {
+            if (self::isPending($deployment)) {
+                return $deployment;
+            }
+        }
+
+        return null;
+    }
+
+    private static function isPending(?Deployment $deployment): bool
+    {
+        return $deployment !== null
+            && in_array($deployment->status, [Deployment::STATUS_QUEUED, Deployment::STATUS_RUNNING], true)
+            && $deployment->updated_at->gt(now()->subMinutes(30));
     }
 
     private function assertNotBusy(Article $article): void
     {
         $article->unsetRelation('lastDeployment');
+        $article->unsetRelation('bulkDeployment');
 
         if (self::isBusy($article)) {
             throw PublishException::make(PublishException::BLOCKED, 'Este artículo ya tiene una operación en curso. Espera a que termine.');
+        }
+    }
+
+    /** También sin cola: no se publica ni se elimina un artículo que una acción masiva está a punto de tratar. */
+    private function assertNotInBulk(Article $article): void
+    {
+        $article->unsetRelation('bulkDeployment');
+
+        if (self::isPending($article->bulkDeployment)) {
+            throw PublishException::make(PublishException::BLOCKED, 'Este artículo está en una acción masiva en curso. Espera a que termine.');
         }
     }
 

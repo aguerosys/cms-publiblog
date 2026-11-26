@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('blogs/{blog}')->scopeBindings()->group(function () {
         Route::get('articles', [ArticleController::class, 'index'])->name('articles.index');
         Route::post('articles', [ArticleController::class, 'store'])->name('articles.store');
+        Route::post('articles/bulk', [ArticleController::class, 'bulk'])->name('articles.bulk');
         Route::get('articles/{article}/edit', [ArticleController::class, 'edit'])->name('articles.edit');
         Route::put('articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
         Route::post('articles/{article}/retry', [ArticleController::class, 'retry'])->name('articles.retry');
