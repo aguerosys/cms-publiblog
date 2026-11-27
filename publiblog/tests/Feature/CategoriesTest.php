@@ -497,7 +497,7 @@ class CategoriesTest extends TestCase
         // Si el slug se propone solo a partir del nombre, se le busca otro.
         $other = $this->categories->create($this->blog, ['name' => 'Cocina']);
         $this->assertSame('cocina-2', $other->slug);
-        $this->assertTrue($this->categories->collidesWithLegacyArticle($this->blog, 'cocina'));
+        $this->assertTrue($this->categories->collidesWithArticle($this->blog, 'cocina'));
     }
 
     public function test_regenerating_leaves_legacy_articles_where_they_are_until_they_get_a_category(): void
@@ -868,8 +868,17 @@ class CategoriesTest extends TestCase
             $this->assertFalse(ArticleLocator::isValidPath($bad), json_encode($bad));
         }
 
-        $this->assertNull(ArticleLocator::fileFromJson(['slug' => 'x']));
-        $this->assertSame('cat/x.html', ArticleLocator::fileFromJson(['slug' => 'x', 'categories' => [['slug' => 'cat', 'name' => 'Cat']]]));
+        $withCategory = new Blog(['url_format' => Blog::URL_CATEGORY]);
+        $flat = new Blog(['url_format' => Blog::URL_FLAT]);
+        $json = ['slug' => 'x', 'categories' => [['slug' => 'cat', 'name' => 'Cat']]];
+
+        $this->assertNull(ArticleLocator::fileFromJson(['slug' => 'x'], $withCategory));
+        $this->assertSame('cat/x.html', ArticleLocator::fileFromJson($json, $withCategory));
+        $this->assertSame('x.html', ArticleLocator::fileFromJson($json, $flat));
+        $this->assertNull(ArticleLocator::fileFromJson(['slug' => ''], $flat));
+        // Un slug que empieza por seis cifras no es un artículo antiguo si el archivo es exactamente su slug.
+        $this->assertSame('150000-clientes', ArticleLocator::publicPath('150000-clientes.html', '150000-clientes'));
+        $this->assertSame('clientes', ArticleLocator::publicPath('000012-clientes.html', 'clientes'));
     }
 
     public function test_redirect_source_only_for_same_domain_inside_the_blog_folder(): void

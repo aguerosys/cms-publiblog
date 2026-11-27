@@ -100,7 +100,7 @@
 
             @if($blog->pages_stale_at && ! $regenRunning)
                 <div class="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    Hay cambios en las categorías (por ejemplo un nombre nuevo) que los artículos ya publicados todavía no llevan. Pulsa «Regenerar blog» para aplicarlos.
+                    Hay cambios en las categorías (por ejemplo un nombre nuevo) o en el formato de URL que los artículos ya publicados todavía no llevan. Pulsa «Regenerar blog» para aplicarlos.
                 </div>
             @endif
 

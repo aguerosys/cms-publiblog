@@ -142,9 +142,9 @@ class ArticlePublisher
     }
 
     /**
-     * Sube el HTML a su sitio: `{categoria-principal}/{slug}.html`. Si el artículo estaba publicado en
-     * otro sitio (cambió de categoría principal, o es de antes de las categorías), retira el archivo viejo
-     * y recuerda la URL antigua para redirigirla con un 301.
+     * Sube el HTML a su sitio, según el formato de URL del blog. Si el artículo estaba publicado en otro sitio
+     * (cambió de categoría principal o el formato del blog, o es de antes de las categorías), retira el archivo
+     * viejo y recuerda la URL antigua para redirigirla con un 301.
      *
      * Orden: subir el nuevo → borrar el viejo → guardar la nueva ubicación. Si algo falla a medias, el
      * artículo conserva su ubicación anterior en la base de datos y Reintentar repite el movimiento sin
@@ -155,7 +155,7 @@ class ArticlePublisher
      */
     public function place(FilesystemOperator $fs, Article $article, array $json, string $html, ?Deployment $deployment = null): bool
     {
-        $target = ArticleLocator::fileFromJson($json) ?? $article->remote_path;
+        $target = ArticleLocator::fileFromJson($json, $article->blog) ?? $article->remote_path;
 
         if ($target === null) {
             throw PublishException::make(PublishException::VALIDATION, 'Falta: categoría.');
@@ -169,7 +169,7 @@ class ArticlePublisher
 
         if ($moved) {
             // Tras cambiar de ubicación pueden coincidir la URL antigua y la nueva (p. ej. A → B → A): no se redirige a sí misma.
-            $oldUrl = ArticleLocator::publicPath($old);
+            $oldUrl = ArticleLocator::publicPath($old, $article->slug);
 
             if (RemoteWriter::remove($fs, $old) && $deployment) {
                 $this->count($deployment);
@@ -190,7 +190,7 @@ class ArticlePublisher
         $article->remote_path = $target;
         $article->redirects = array_values(array_filter(
             $article->redirects ?? [],
-            fn ($path) => $path !== ArticleLocator::publicPath($target)
+            fn ($path) => $path !== ArticleLocator::publicPath($target, $article->slug)
         ));
         $article->save();
 

@@ -374,7 +374,7 @@ class BulkArticles
 
             // Si al volver a publicarlo cambia de categoría, la URL que tenía redirige a la nueva.
             // Mientras sea borrador no se escribe ninguna regla.
-            $article->addRedirect(ArticleLocator::publicPath($article->remote_path));
+            $article->addRedirect(ArticleLocator::publicPath($article->remote_path, $article->slug));
         }
 
         $this->articles->clearLive($article);

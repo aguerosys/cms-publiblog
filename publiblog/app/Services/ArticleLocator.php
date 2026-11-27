@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Models\Blog;
 
 /**
- * Dónde vive un artículo en el servidor del cliente y qué URL tiene.
+ * Dónde vive un artículo en el servidor del cliente y qué URL tiene. Depende del formato de URL del blog:
  *
- *   archivo   {categoria-principal}/{slug}.html     (se guarda en articles.remote_path)
- *   URL       /blog/{categoria-principal}/{slug}    (sin extensión: la sirve una única regla del .htaccess)
+ *   con categoría   archivo {categoria-principal}/{slug}.html   URL /blog/{categoria-principal}/{slug}
+ *   sin categoría   archivo {slug}.html                         URL /blog/{slug}
+ *
+ * El archivo se guarda en articles.remote_path y la URL va sin extensión (la sirve una única regla del .htaccess).
  *
  * Los artículos anteriores a las categorías están en la raíz como `000123-slug.html` y su URL era
  * `/blog/slug`; siguen funcionando hasta que se republican (ver HtaccessManager).
@@ -26,31 +28,42 @@ class ArticleLocator
         return "{$categorySlug}/{$slug}.html";
     }
 
-    /** Archivo que le corresponde según su JSON (categoría principal = la primera), o null si el JSON no tiene categorías. */
-    public static function fileFromJson(array $json): ?string
+    /**
+     * Archivo que le corresponde según su JSON y el formato del blog (categoría principal = la primera), o null
+     * si falta el slug o, con la categoría en la URL, si el JSON no tiene categorías.
+     */
+    public static function fileFromJson(array $json, Blog $blog): ?string
     {
-        $category = $json['categories'][0]['slug'] ?? null;
         $slug = $json['slug'] ?? null;
 
-        if (! is_string($category) || ! is_string($slug) || $category === '' || $slug === '') {
+        if (! is_string($slug) || $slug === '') {
             return null;
         }
 
-        return self::file($category, $slug);
+        if ($blog->usesFlatUrls()) {
+            return "{$slug}.html";
+        }
+
+        $category = $json['categories'][0]['slug'] ?? null;
+
+        return is_string($category) && $category !== '' ? self::file($category, $slug) : null;
     }
 
-    /** ¿Es un archivo del formato anterior (en la raíz, `000123-slug.html`)? */
-    public static function isLegacy(string $file): bool
+    /**
+     * ¿Es un archivo del formato anterior a las categorías (en la raíz, `000123-slug.html`)? Con `$slug`, un
+     * artículo sin categoría en la URL cuyo slug empieza por seis cifras no se confunde con uno antiguo.
+     */
+    public static function isLegacy(string $file, ?string $slug = null): bool
     {
-        return ! str_contains($file, '/');
+        return $file !== $slug.'.html' && preg_match('/^\d{6}-[a-z0-9-]+\.html$/', $file) === 1;
     }
 
     /** Ruta pública (relativa a /blog/) de un archivo ya publicado. */
-    public static function publicPath(string $file): string
+    public static function publicPath(string $file, ?string $slug = null): string
     {
         $name = preg_replace('/\.html$/', '', $file);
 
-        if (self::isLegacy($file)) {
+        if (self::isLegacy($file, $slug)) {
             return preg_replace('/^\d{6}-/', '', $name);
         }
 

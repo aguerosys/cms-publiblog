@@ -85,6 +85,7 @@ class ArticleService
         );
 
         $published = $this->parsePublishedAt($blog, $input['published_at'] ?? null, $article);
+        $file = ArticleLocator::fileFromJson(['slug' => $slug, 'categories' => $categories], $blog);
 
         $json = [
             'schema_version' => config('publiblog.schema_version'),
@@ -95,7 +96,7 @@ class ArticleService
             'seo' => [
                 'meta_title' => trim((string) ($input['meta_title'] ?? '')),
                 'meta_description' => trim((string) ($input['meta_description'] ?? '')),
-                'canonical' => $slug && $categories ? $blog->blogUrl().'/'.$categories[0]['slug'].'/'.$slug : '',
+                'canonical' => $file ? $blog->blogUrl().'/'.ArticleLocator::publicPath($file, $slug) : '',
             ],
             'categories' => $categories,
             'published_at' => $published->setTimezone($blog->timezone)->toIso8601String(),
@@ -163,11 +164,17 @@ class ArticleService
         }
 
         if (empty($json['categories'])) {
-            $missing[] = 'categoría (elige al menos una; la principal forma la URL)';
+            $missing[] = $article->blog->usesFlatUrls()
+                ? 'categoría (elige al menos una)'
+                : 'categoría (elige al menos una; la principal forma la URL)';
         }
 
         if ($missing) {
             throw PublishException::make(PublishException::VALIDATION, 'Falta: '.implode(', ', $missing).'.');
+        }
+
+        if ($this->slugs->isCategorySlug($article->blog, (string) $json['slug'])) {
+            throw PublishException::make(PublishException::VALIDATION, "El slug «{$json['slug']}» ya es la dirección de una categoría. Cámbialo y vuelve a publicar.");
         }
 
         // Una categoría borrada después de guardar el borrador: hay que elegir otra, no publicar a ciegas.

@@ -117,13 +117,22 @@ class BlogController extends Controller
         $blog->fill($data);
         // Solo los nombres de los campos: nunca el valor de una credencial.
         $changed = array_keys($blog->getDirty());
+        // Otro formato de URL: los artículos publicados siguen en su dirección hasta que se regenera el blog.
+        $moves = $blog->isDirty('url_format') && $blog->articles()->whereNotNull('remote_path')->exists();
+
+        if ($moves) {
+            $blog->pages_stale_at = now();
+        }
+
         $blog->save();
 
         if ($changed) {
             ActivityLogger::record('blog.updated', $blog, details: ['fields' => $changed]);
         }
 
-        return redirect()->route('blogs.show', $blog)->with('status', 'Blog actualizado.');
+        return redirect()->route('blogs.show', $blog)->with('status', $moves
+            ? 'Blog actualizado. Pulsa «Regenerar blog» para pasar los artículos publicados a sus direcciones nuevas.'
+            : 'Blog actualizado.');
     }
 
     public function testConnection(Blog $blog, ConnectionTester $tester): RedirectResponse
@@ -242,6 +251,11 @@ class BlogController extends Controller
     {
         $data = $request->validated();
         $data['verify_http'] = $request->boolean('verify_http');
+
+        // Si no llega, no se toca (uno nuevo toma el de siempre, con categoría).
+        if (empty($data['url_format'])) {
+            unset($data['url_format']);
+        }
         $data['protocol'] = ($data['protocol'] ?? 'sftp') === 'ftps' && $data['sftp_auth'] !== 'local' ? 'ftps' : 'sftp';
         $defaultPort = $data['protocol'] === 'ftps' ? 21 : 22;
         $data['sftp_port'] = (int) ($data['sftp_port'] ?? $defaultPort) ?: $defaultPort;

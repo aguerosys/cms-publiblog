@@ -33,6 +33,20 @@ class BlogRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             'domain' => ['required', 'string', 'max:190', 'regex:/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/'],
             'base_url' => ['required', 'url:http,https', 'max:190'],
+            'url_format' => ['nullable', Rule::in([Blog::URL_CATEGORY, Blog::URL_FLAT]), function ($attribute, $value, $fail) use ($blog) {
+                // Sin la categoría en la URL, un artículo y una categoría con el mismo slug pedirían la misma dirección.
+                if ($value !== Blog::URL_FLAT || ! $blog || $blog->usesFlatUrls()) {
+                    return;
+                }
+
+                $taken = $blog->categories()->pluck('slug')->push(trim((string) config('publiblog.public_prefix'), '/'));
+                $clashes = $blog->articles()->whereIn('slug', $taken)->orderBy('slug')->limit(5)->pluck('slug');
+
+                if ($clashes->isNotEmpty()) {
+                    $fail('No se puede quitar la categoría de la URL: hay artículos con la misma dirección que una categoría ('
+                        .$clashes->implode(', ').'). Cámbiales el slug o elimínalos antes.');
+                }
+            }],
             'remote_dir' => ['required', 'string', 'max:255', 'not_regex:/\.\./'],
             'locale' => ['required', 'string', 'max:10'],
             'timezone' => ['required', 'timezone:all'],
@@ -65,6 +79,7 @@ class BlogRequest extends FormRequest
             'name' => 'nombre',
             'domain' => 'dominio',
             'base_url' => 'URL base',
+            'url_format' => 'formato de URL',
             'remote_dir' => 'directorio remoto',
             'protocol' => 'protocolo',
             'sftp_host' => 'servidor',

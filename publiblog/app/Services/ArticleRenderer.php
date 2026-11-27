@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Article;
 use App\Models\Blog;
 use App\Models\Category;
 use Carbon\CarbonImmutable;
@@ -209,13 +210,14 @@ class ArticleRenderer
 
         $slug = (string) ($json['slug'] ?? '');
 
-        // Categorías del artículo: la primera es la principal y da la URL. Un JSON anterior a las
-        // categorías no tiene ninguna y conserva su URL /blog/slug.
+        // Categorías del artículo: la primera es la principal y, si el blog la lleva en la URL, la forma. Un JSON
+        // anterior a las categorías no tiene ninguna y conserva su URL /blog/slug.
         $names = $this->categoryNames($blog);
         $categories = [];
+        $hidden = $blog->hiddenCategorySlug(); // la que es el propio blog no se muestra
 
         foreach ($json['categories'] ?? [] as $c) {
-            if (! empty($c['slug'])) {
+            if (! empty($c['slug']) && $c['slug'] !== $hidden) {
                 $categories[] = (object) [
                     'name' => (string) ($names[$c['slug']] ?? $c['name'] ?? $c['slug']),
                     'slug' => (string) $c['slug'],
@@ -225,8 +227,9 @@ class ArticleRenderer
         }
 
         $primary = $categories[0] ?? null;
-        $url = $blog->blogUrl().'/'.($primary ? $primary->slug.'/' : '').$slug;
+        $url = $blog->blogUrl().'/'.($primary && ! $blog->usesFlatUrls() ? $primary->slug.'/' : '').$slug;
         $body = $this->sanitizer->sanitize($json['body_html'] ?? '', $blog);
+        $body = $blog->usesFlatUrls() ? $this->flattenLinks($blog, $body) : $body;
         [$body, $toc] = app(TableOfContents::class)->apply($body); // ids en <h2>/<h3> e índice de los <h2>
         $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
@@ -277,10 +280,39 @@ class ArticleRenderer
             'seo' => (object) [
                 'meta_title' => trim((string) ($seo['meta_title'] ?? '')) ?: $title,
                 'meta_description' => trim((string) ($seo['meta_description'] ?? '')) ?: Str::limit($excerpt, 155, '…'),
-                'canonical' => trim((string) ($seo['canonical'] ?? '')) ?: $url,
+                // Siempre la dirección actual: la guardada en el JSON puede ser de antes de cambiar el formato de URL.
+                'canonical' => $url,
             ],
             'blog' => $this->blogData($blog),
         ];
+    }
+
+    /**
+     * Con la URL sin categoría, los enlaces del cuerpo a otros artículos escritos con el formato anterior
+     * (/blog/{categoria}/{slug}) salen apuntando directamente a /blog/{slug}, sin pasar por la redirección.
+     * El contenido guardado no se toca. Solo se cambian los que son de verdad una categoría y un artículo del blog.
+     */
+    private function flattenLinks(Blog $blog, string $html): string
+    {
+        if (! $blog->exists) {
+            return $html;
+        }
+
+        $prefix = '/'.trim((string) config('publiblog.public_prefix'), '/');
+        $pattern = '#(\shref="(?:'.preg_quote($blog->blogUrl(), '#').'|'.preg_quote($prefix, '#').'))/([a-z0-9-]+)/([a-z0-9-]+)/?(?=["?\#])#';
+
+        if (! preg_match_all($pattern, $html, $links)) {
+            return $html;
+        }
+
+        $categories = $this->categoryNames($blog);
+        $articles = Article::where('blog_id', $blog->id)->whereIn('slug', array_unique($links[3]))->pluck('slug')->flip();
+
+        return preg_replace_callback(
+            $pattern,
+            fn (array $m) => isset($categories[$m[2]]) && $articles->has($m[3]) ? $m[1].'/'.$m[3] : $m[0],
+            $html
+        ) ?? $html;
     }
 
     /** Los datos del blog que ve la plantilla (contrato: name, domain, base_url, locale). */

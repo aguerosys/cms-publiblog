@@ -99,12 +99,41 @@ class HtaccessManager
             'RewriteCond %{REQUEST_FILENAME} -f [OR]',
             'RewriteCond %{REQUEST_FILENAME} -d',
             'RewriteRule ^ - [END]',
+            ...$this->wordpressLines($blog, $target),
             '# Las URL de articulo no llevan barra final.',
             'RewriteRule ^(.+)/$ '.$target.'$1 [R=301,L]',
             '# /categoria/slug sirve /categoria/slug.html',
             'RewriteCond %{REQUEST_FILENAME}.html -f',
             'RewriteRule ^(.+)$ $1.html [END]',
             '# Articulos del formato anterior y URL antiguas con redireccion 301.',
+        ];
+    }
+
+    /**
+     * Solo en los blogs sin categoría en la URL (los que heredan las direcciones de un WordPress): sus páginas
+     * de categoría y de paginación pasan a las nuevas, y las de la categoría que es el propio blog, al listado.
+     * Van después de «lo que existe se sirve tal cual»: nunca tapan una página real.
+     *
+     * @return list<string>
+     */
+    private function wordpressLines(Blog $blog, string $target): array
+    {
+        $root = $blog->hiddenCategorySlug();
+
+        if ($root === null) {
+            return [];
+        }
+
+        $category = '^category/(?:[^/]+/)*([a-z0-9-]+)';
+
+        return [
+            '# Direcciones de WordPress (categorias y paginacion) y de la categoria que es el propio blog.',
+            "RewriteRule ^(?:category/{$root}|{$root})/?\$ {$target} [R=301,L]",
+            "RewriteRule ^(?:category/{$root}/page|{$root}/pagina|page)/1/?\$ {$target} [R=301,L]",
+            "RewriteRule ^(?:category/{$root}/page|{$root}/pagina|page)/([0-9]+)/?\$ {$target}pagina/\$1/ [R=301,L]",
+            "RewriteRule {$category}/page/1/?\$ {$target}\$1/ [R=301,L]",
+            "RewriteRule {$category}/page/([0-9]+)/?\$ {$target}\$1/pagina/\$2/ [R=301,L]",
+            "RewriteRule {$category}/?\$ {$target}\$1/ [R=301,L]",
         ];
     }
 
@@ -121,14 +150,13 @@ class HtaccessManager
         }
 
         $lines = [];
-        $current = ArticleLocator::publicPath($article->remote_path);
+        $current = ArticleLocator::publicPath($article->remote_path, $article->slug);
         $prefix = trim((string) config('publiblog.public_prefix'), '/');
         $origin = $this->origin($blog);
 
         // Solo rutas ya validadas: nunca texto libre dentro del .htaccess.
-        if (ArticleLocator::isLegacy($article->remote_path)
-            && ArticleLocator::isValidPath($current)
-            && preg_match('/^\d{6}-[a-z0-9-]+\.html$/', $article->remote_path)) {
+        if (ArticleLocator::isLegacy($article->remote_path, $article->slug)
+            && ArticleLocator::isValidPath($current)) {
             $lines[$current] = sprintf('RewriteRule ^%s/?$ %s [END]', $current, $article->remote_path);
         }
 

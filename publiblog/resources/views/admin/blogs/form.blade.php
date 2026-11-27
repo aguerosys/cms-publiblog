@@ -16,7 +16,19 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-field name="name" label="Nombre" :value="$blog->name" required />
                 <x-field name="domain" label="Dominio" :value="$blog->domain" placeholder="cliente.com" hint="Siempre visible en la cabecera del panel." required />
-                <x-field name="base_url" label="URL base" :value="$blog->base_url" placeholder="https://cliente.com" hint="Sin /blog al final. Los artículos salen en {URL base}/blog/slug." required />
+                <x-field name="base_url" label="URL base" :value="$blog->base_url" placeholder="https://cliente.com" hint="Sin /blog al final. El blog se publica en {URL base}/blog/." required />
+                <div class="sm:col-span-2">
+                    <label for="url_format" class="mb-1 block text-sm font-medium text-gray-700">Formato de URL de los artículos</label>
+                    <select id="url_format" name="url_format" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm sm:w-1/2">
+                        <option value="category" @selected(old('url_format', $blog->url_format ?: 'category') === 'category')>/blog/categoria/articulo</option>
+                        <option value="flat" @selected(old('url_format', $blog->url_format) === 'flat')>/blog/articulo (sin la categoría)</option>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">
+                        Sin la categoría es el formato para conservar las direcciones de un WordPress tipo /blog/articulo/: elígelo antes de importar.
+                        En ese caso, una categoría llamada «blog» no tiene página propia. Si lo cambias con artículos publicados, pulsa después «Regenerar blog»: las direcciones anteriores redirigen solas.
+                    </p>
+                    @error('url_format')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
                 <x-field name="remote_dir" label="Directorio remoto" :value="$blog->remote_dir"
                          hint="La carpeta /blog/ tal como la ve el usuario de SFTP/FTPS (en Plesk, con el usuario confinado, suele ser /httpdocs/blog). Si el usuario está confinado a /blog/, pon «/»." required />
                 <x-field name="locale" label="Idioma (lang)" :value="$blog->locale" required />

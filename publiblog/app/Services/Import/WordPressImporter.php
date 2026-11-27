@@ -135,13 +135,13 @@ class WordPressImporter
                 }
 
                 if ($slug !== '') {
-                    // La URL nueva lleva la categoría principal: /blog/{categoria}/{slug}.
+                    // La URL nueva depende del blog: /blog/{categoria}/{slug} (la principal) o /blog/{slug}.
                     $first = array_key_first($this->orderedCategories($item));
                     $category = $first !== null
                         ? $this->categorySlug($blog, $first, $this->orderedCategories($item)[$first])
                         : ($this->categories->defaultFor($blog)?->slug ?? 'general');
 
-                    $this->linkMap[$this->normalizeUrl((string) $item->link)] = $category.'/'.$slug;
+                    $this->linkMap[$this->normalizeUrl((string) $item->link)] = $blog->usesFlatUrls() ? $slug : $category.'/'.$slug;
                 }
             }
 
@@ -270,7 +270,7 @@ class WordPressImporter
         if ($options['dry_run']) {
             $this->convertBody($raw, $blog, $notes); // no escribe nada: solo para que la simulación avise de lo que se quitaría
 
-            $report->add($wpId, $title, ImportReport::DRY_RUN, '', $oldUrl, $blog->blogUrl().'/'.$primarySlug.'/'.$slug, $notes);
+            $report->add($wpId, $title, ImportReport::DRY_RUN, '', $oldUrl, $blog->blogUrl().'/'.($blog->usesFlatUrls() ? '' : $primarySlug.'/').$slug, $notes);
 
             return;
         }
@@ -325,17 +325,17 @@ class WordPressImporter
         }
     }
 
-    /** URL que tiene (o tendrá) el artículo importado: con su categoría principal. */
+    /** URL que tiene (o tendrá) el artículo importado, según el formato de URL del blog. */
     private function newUrl(Blog $blog, Article $article): string
     {
-        if ($article->remote_path) {
-            return $blog->blogUrl().'/'.\App\Services\ArticleLocator::publicPath($article->remote_path);
+        $file = $article->remote_path
+            ?? \App\Services\ArticleLocator::fileFromJson($this->storage->readJson($article->blog_id, $article->public_id) ?? [], $blog);
+
+        if ($file) {
+            return $blog->blogUrl().'/'.\App\Services\ArticleLocator::publicPath($file, $article->slug);
         }
 
-        $json = $this->storage->readJson($article->blog_id, $article->public_id) ?? [];
-        $file = \App\Services\ArticleLocator::fileFromJson($json);
-
-        return $file ? $blog->blogUrl().'/'.\App\Services\ArticleLocator::publicPath($file) : ($article->slug ? $blog->blogUrl().'/'.$article->slug : '');
+        return $article->slug ? $blog->blogUrl().'/'.$article->slug : '';
     }
 
     /**
@@ -391,7 +391,7 @@ class WordPressImporter
 
         $slug = $this->slugs->normalize(rawurldecode($nice));
 
-        if ($slug === '' || ! $this->slugs->isValid($slug) || $this->slugs->isReserved($slug) || $this->categories->collidesWithLegacyArticle($blog, $slug)) {
+        if ($slug === '' || ! $this->slugs->isValid($slug) || $this->slugs->isReserved($slug) || $this->categories->collidesWithArticle($blog, $slug)) {
             $slug = $this->categories->uniqueSlug($blog, $name);
         }
 
@@ -481,7 +481,8 @@ class WordPressImporter
         // importe antes: si no, la publicada cambiaría de URL y perdería su posicionamiento.
         $reserved = fn (string $s) => isset($this->publishedSlugs[$s]) && $this->publishedSlugs[$s] !== $wpId;
 
-        if ($slug !== '' && $this->slugs->isValid($slug) && ! $this->slugs->isReserved($slug) && ! $reserved($slug) && ! $this->slugs->isTaken($blog, $slug)) {
+        if ($slug !== '' && $this->slugs->isValid($slug) && ! $this->slugs->isReserved($slug) && ! $reserved($slug)
+            && ! $this->slugs->isTaken($blog, $slug) && ! $this->slugs->isCategorySlug($blog, $slug)) {
             return $slug;
         }
 

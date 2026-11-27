@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Article;
 use App\Models\Blog;
+use App\Models\Category;
 use Illuminate\Support\Str;
 
 class SlugService
@@ -24,6 +25,16 @@ class SlugService
     public function isReserved(string $slug): bool
     {
         return in_array($slug, config('publiblog.reserved_slugs'), true);
+    }
+
+    /**
+     * Sin la categoría en la URL, artículos y categorías comparten las direcciones /blog/{x}: un artículo no puede
+     * llamarse como una categoría (ni «blog», la que es el propio blog). Con la categoría en la URL no chocan.
+     */
+    public function isCategorySlug(Blog $blog, string $slug): bool
+    {
+        return $blog->usesFlatUrls()
+            && ($slug === $blog->hiddenCategorySlug() || Category::where('blog_id', $blog->id)->where('slug', $slug)->exists());
     }
 
     /** Un slug válido para construir rutas y reglas: nunca texto sin validar. */
@@ -55,7 +66,7 @@ class SlugService
         $candidate = $base;
         $n = 2;
 
-        while ($this->isReserved($candidate) || $this->isTaken($blog, $candidate, $ignore)) {
+        while ($this->isReserved($candidate) || $this->isTaken($blog, $candidate, $ignore) || $this->isCategorySlug($blog, $candidate)) {
             $suffix = '-'.$n++;
             $candidate = rtrim(substr($base, 0, (int) config('publiblog.slug_max_length') - strlen($suffix)), '-').$suffix;
         }

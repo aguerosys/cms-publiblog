@@ -322,7 +322,7 @@ class BlogRegenerator
         $hash = $this->renderer->hash($html);
 
         // Un artículo anterior a las categorías conserva su sitio hasta que se republique con una categoría.
-        $target = ArticleLocator::fileFromJson($json) ?? $article->remote_path;
+        $target = ArticleLocator::fileFromJson($json, $blog) ?? $article->remote_path;
         $relocated = $target !== $article->remote_path;
 
         if (! $deployment->force && ! $relocated && $article->published_hash === $hash && $article->status !== Article::STATUS_ERROR) {

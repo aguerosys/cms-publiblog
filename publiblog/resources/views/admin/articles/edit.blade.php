@@ -76,7 +76,7 @@
                 <div class="mt-4">
                     <label for="slug" class="mb-1 block text-sm font-medium text-gray-700">Slug (URL)</label>
                     <div class="flex items-center gap-1 text-sm text-gray-500">
-                        <span class="shrink-0">{{ $blog->blogUrl() }}/<em>categoría</em>/</span>
+                        <span class="shrink-0">{{ $blog->blogUrl() }}/@unless($blog->usesFlatUrls())<em>categoría</em>/@endunless</span>
                         <input id="slug" name="slug" value="{{ $v('slug', $json['slug'] ?? '') }}" @readonly($slugLocked)
                                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 {{ $slugLocked ? 'bg-gray-100 text-gray-500' : '' }}">
                     </div>
@@ -209,11 +209,15 @@
                 @error('primary_category_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 <p class="mt-3 text-xs text-gray-500">
                     <strong>Elige al menos una para publicar.</strong> La primera que marques es la principal; puedes cambiarla.
-                    La categoría <strong>principal</strong> forma parte de la URL: <span class="font-mono">{{ $blog->blogUrl() }}/<em>categoría</em>/<em>slug</em></span>.
-                    @if($article->remote_path)
-                        Si la cambias, la dirección actual redirigirá a la nueva automáticamente. Las demás solo agrupan el artículo en sus listados.
+                    @if($blog->usesFlatUrls())
+                        En este blog la categoría no forma parte de la URL (<span class="font-mono">{{ $blog->blogUrl() }}/<em>slug</em></span>): solo agrupa el artículo en sus listados.
                     @else
-                        Las demás categorías solo agrupan el artículo en sus listados.
+                        La categoría <strong>principal</strong> forma parte de la URL: <span class="font-mono">{{ $blog->blogUrl() }}/<em>categoría</em>/<em>slug</em></span>.
+                        @if($article->remote_path)
+                            Si la cambias, la dirección actual redirigirá a la nueva automáticamente. Las demás solo agrupan el artículo en sus listados.
+                        @else
+                            Las demás categorías solo agrupan el artículo en sus listados.
+                        @endif
                     @endif
                 </p>
             </div>

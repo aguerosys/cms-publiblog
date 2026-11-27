@@ -32,6 +32,8 @@ publiblog/resources/views/blogs/{nombre}/
 
 Un artículo puede estar en varias categorías; la **principal** (la primera) forma parte de su URL y las demás solo lo añaden a sus listados, enlazando siempre a la URL de la principal. Los enlaces dentro de la plantilla usan `->url` (completo) y nunca se construyen a mano.
 
+Un blog puede usar el formato **sin categoría** (`/blog/{slug}`, archivo `{slug}.html`). En ese caso la categoría llamada «blog» no llega a la plantilla: `$article->category` puede ser `null`, así que las migas y las tarjetas tienen que aguantarlo.
+
 ## Qué recibe cada vista
 
 ### `article.blade.php`

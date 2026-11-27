@@ -19,8 +19,12 @@
         @if($category->exists)
             <div>
                 <span class="mb-1 block text-sm font-medium text-gray-700">Carpeta (slug)</span>
-                <p class="font-mono text-sm text-gray-600">{{ $blog->blogUrl() }}/{{ $category->slug }}/</p>
-                <p class="mt-1 text-xs text-gray-500">La carpeta no se puede cambiar: es parte de la dirección de todos sus artículos.</p>
+                @if($category->slug === $blog->hiddenCategorySlug())
+                    <p class="text-sm text-gray-600">Es la categoría del propio blog: sus artículos salen en el listado general y no tiene página propia.</p>
+                @else
+                    <p class="font-mono text-sm text-gray-600">{{ $blog->blogUrl() }}/{{ $category->slug }}/</p>
+                    <p class="mt-1 text-xs text-gray-500">La carpeta no se puede cambiar: es parte de la dirección {{ $blog->usesFlatUrls() ? 'de su listado' : 'de todos sus artículos' }}.</p>
+                @endif
             </div>
         @else
             <x-field name="slug" label="Carpeta (slug)" :hint="'Opcional. Si lo dejas vacío se propone a partir del nombre. Después no se puede cambiar.'" placeholder="recetas" />

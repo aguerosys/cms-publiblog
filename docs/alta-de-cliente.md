@@ -7,7 +7,7 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 - [ ] Dominio y URL base de la web (`https://cliente.com`, sin `/blog`).
 - [ ] Estructura de URL que tenía el blog anterior, si se migra (barra final, prefijos, si llevaba la categoría) y cuántos artículos tiene.
 - [ ] Categorías del blog (nombre de cada una; el nombre de la carpeta se deriva de él y no se puede cambiar después) (no hay categoría por defecto: la elige quien edita cada artículo; opcionalmente una «de reserva» para importar entradas sin categoría).
-- [ ] Las direcciones del blog serán `https://cliente.com/blog/{categoria}/{articulo}`.
+- [ ] **Formato de URL** (campo del blog): `https://cliente.com/blog/{categoria}/{articulo}` (por defecto) o `https://cliente.com/blog/{articulo}`. Para conservar las direcciones de un WordPress `/blog/mi-articulo/`, el segundo, elegido antes de importar. Los ejemplos de esta guía usan el primero.
 - [ ] Acceso al hosting: panel (Plesk/cPanel) y SFTP.
 - [ ] ¿Hay Cloudflare delante de la web? (ver §1.5)
 - [ ] Nombre de la plantilla (`cliente`) y el HTML de una página interior de la web.

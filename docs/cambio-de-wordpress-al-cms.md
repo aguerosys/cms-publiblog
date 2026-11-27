@@ -2,24 +2,32 @@
 
 Guía para sustituir un blog que hoy es un WordPress dentro de `/blog/` (caso de Dialogfy) por Publiblog **sin perder posicionamiento**. El CMS y WordPress no pueden convivir en la misma carpeta: hay un corte, que se prepara para que dure minutos.
 
+## Primero: el formato de URL (antes de importar)
+
+En el blog, campo **«Formato de URL de los artículos»**:
+
+- **`/blog/articulo` (sin la categoría)**: para un WordPress cuyas entradas son `/blog/mi-articulo/` (Dialogfy). Las direcciones quedan iguales; solo se quita la barra final, con un 301 que ya hace el CMS. Una categoría llamada «blog» se considera el propio blog: no tiene página (`/blog/blog/`) ni sale en el menú ni en las migas.
+- **`/blog/categoria/articulo`**: la principal forma parte de la dirección y las antiguas se redirigen.
+
+Hay que elegirlo **antes de importar**. Si se cambia después, se pulsa **«Regenerar blog»**: mueve todos los artículos y deja un 301 desde cada dirección anterior.
+
 ## Qué cubre el CMS y qué no
 
-| URL antigua de WordPress | ¿Se redirige sola? |
-|---|---|
-| Entrada `/blog/mi-articulo/` (y variantes dentro de `/blog/`, p. ej. `/blog/2021/05/mi-articulo/`) | **Sí**: al publicar lo importado se escribe un 301 a `/blog/{categoria}/mi-articulo` |
-| Entrada fuera de `/blog/` (`/mi-articulo/` en la raíz del dominio) | No: lo gestiona la web del cliente (el CSV de la importación es la tabla de equivalencias) |
-| Categorías `/blog/category/{slug}/` | **No** (hoy). Equivale a `/blog/{slug}/` |
-| Paginación `/blog/page/2/` | **No** (hoy). Equivale a `/blog/pagina/2/` |
-| Etiquetas `/blog/tag/…`, autores `/blog/author/…`, feeds `/blog/feed/` | No. Decidir a dónde van (normalmente al listado `/blog/`) |
-| Imágenes `/blog/wp-content/uploads/…` | **No se tocan**: se conservan como archivos estáticos (ver «Imágenes») |
-| Sitemap de Yoast (`/blog/sitemap_index.xml`, `/blog/post-sitemap.xml`…) | No: se sustituye por `/blog/sitemap.xml` y se avisa a Search Console |
-
-Las filas «No (hoy)» se resuelven con unas pocas reglas genéricas de tamaño fijo en el `.htaccess` del blog (no crecen con el número de artículos). Es un trabajo pequeño pendiente (ver «Decisiones abiertas»).
+| URL antigua de WordPress | Sin categoría (`/blog/articulo`) | Con categoría |
+|---|---|---|
+| Entrada `/blog/mi-articulo/` | Misma dirección, sin la barra final (301) | 301 a `/blog/{categoria}/mi-articulo` |
+| Entrada en otra ruta dentro de `/blog/` (p. ej. `/blog/2021/05/mi-articulo/`) | 301 a la nueva | 301 a la nueva |
+| Entrada fuera de `/blog/` (`/mi-articulo/` en la raíz del dominio) | No: lo gestiona la web del cliente (el CSV de la importación es la tabla de equivalencias) | Igual |
+| Categorías `/blog/category/{slug}/` | 301 a `/blog/{slug}/` (la categoría «blog», a `/blog/`) | **No** |
+| Paginación `/blog/page/2/` | 301 a `/blog/pagina/2/` | **No** |
+| Etiquetas `/blog/tag/…`, autores `/blog/author/…`, feeds `/blog/feed/` | No. Decidir a dónde van (normalmente al listado `/blog/`) | Igual |
+| Imágenes `/blog/wp-content/uploads/…` | **No se tocan**: se conservan como archivos estáticos (ver «Imágenes») | Igual |
+| Sitemap de Yoast (`/blog/sitemap_index.xml`, `/blog/post-sitemap.xml`…) | No: se sustituye por `/blog/sitemap.xml` y se avisa a Search Console | Igual |
 
 ## Fase 1 · Ensayo en `demoblog` (sin tocar la web real)
 
 1. En el CMS, usar la plantilla `dialogfy` en el blog de pruebas (`demoblog.publiup.com`): sus estilos generales los carga desde `https://dialogfy.com/styles.css`, así que se ve igual que la web real.
-2. Crear las categorías del blog. Conviene que el **slug** de cada una sea el de WordPress (`/blog/category/{slug}/` → `/blog/{slug}/`); el importador crea las que falten con el slug de WordPress.
+2. Elegir el **formato de URL** (arriba). Crear las categorías del blog: conviene que el **slug** de cada una sea el de WordPress (`/blog/category/{slug}/` → `/blog/{slug}/`); el importador crea las que falten con el slug de WordPress.
 3. Exportar de WordPress (Herramientas → Exportar → Entradas) e importar:
    ```
    php artisan blog:import-wordpress {blog} export.xml --dry-run
@@ -44,7 +52,7 @@ Orden pensado para que la web no quede sin blog más que unos minutos:
 2. En el servidor del cliente, **mover WordPress fuera de la carpeta del blog**: renombrar `/blog/` a `/blog-wp-copia/` y crear una `/blog/` nueva con solo `wp-content/uploads/` copiado dentro (las imágenes antiguas siguen sirviéndose como estáticas). No dejar el `.htaccess` de WordPress ni sus `.php` en `/blog/`.
 3. Dar de alta el blog real en el CMS (SFTP, ruta `/blog`), importar y publicar (`--publish`). El CMS escribe sus páginas, el sitemap y las redirecciones 301 de las entradas.
 4. Comprobar: `blog:verify`; 20 URLs antiguas devuelven 301 a la nueva; el listado, una categoría, `/blog/sitemap.xml` y un artículo responden 200 con cabecera, pie y estilos.
-5. Añadir las redirecciones de categorías, paginación, etiquetas y feed (si se decidió).
+5. Añadir las redirecciones de etiquetas y feed (si se decidió), y las de categorías y paginación si el blog lleva la categoría en la URL.
 6. Search Console: enviar `/blog/sitemap.xml` y retirar el sitemap de Yoast. Actualizar `robots.txt` si apunta al antiguo.
 
 **Plan B** (si algo grave falla): renombrar `/blog/` a `/blog-cms/` y `/blog-wp-copia/` de vuelta a `/blog/`. WordPress sigue intacto.
@@ -61,7 +69,7 @@ El importador descarga o copia las imágenes de cada entrada a `/blog/img/…` y
 
 ## Decisiones abiertas y riesgos
 
-- **Reglas genéricas de WordPress** (`category/`, `page/`, `feed/`, `tag/`): pendientes de implementar como una opción del blog con reglas fijas.
+- **Reglas de WordPress** que faltan: `feed/` y `tag/` en cualquier formato; `category/` y `page/` en los blogs con la categoría en la URL.
 - **Título y descripción SEO del listado**: en la plantilla `dialogfy` ya van fijos, iguales a los de la web actual («Blog de atención al cliente, WhatsApp e IA | Dialogfy»; las categorías «{categoría} | Blog Dialogfy»; la página 2+ añade «· Página N»). Para otros clientes se generan solos («{blog}», «Artículos de {blog}») salvo que su plantilla los fije; hacerlos configurables desde el panel sigue siendo una mejora posible.
 - **Bloques especiales de los posts** (cajas de «ventajas», listas con iconos): el editor solo produce títulos, párrafos, listas, tablas, imágenes y citas. Esos bloques pasan a verse como texto normal; las secciones fijas de la plantilla («Servicios relacionados», «Contacto») sí se conservan en todos los artículos.
 - **Datos estructurados**: el CMS genera el `BlogPosting` y las migas (con autor, fechas, imagen con tamaño y tiempo de lectura). No genera el bloque `Organization` con logo ni `about`; si se quiere, se añade a la plantilla o al CMS.

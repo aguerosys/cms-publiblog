@@ -83,6 +83,12 @@ class ListingBuilder
             }
         }
 
+        // La categoría que es el propio blog (URL sin categoría) no tiene página ni entrada en el menú: sus
+        // artículos ya están en el listado general.
+        if ($hidden = $blog->hiddenCategorySlug()) {
+            unset($objects[$hidden], $buckets[$hidden]);
+        }
+
         // Menú de categorías: solo las que tienen artículos, por nombre. Sin contadores: así un artículo
         // nuevo no cambia las páginas de las categorías a las que no pertenece.
         $menu = collect(array_keys($buckets))

@@ -16,7 +16,11 @@
 
     <p class="mb-4 text-sm text-gray-600">
         Cada categoría tiene su carpeta en la web (<span class="font-mono">{{ $blog->blogUrl() }}/<em>carpeta</em>/</span>) con su propio listado.
-        La <strong>categoría principal</strong> de un artículo forma parte de su dirección; las demás solo lo añaden a sus listados.
+        @if($blog->usesFlatUrls())
+            En este blog las categorías no forman parte de la dirección de los artículos: solo los agrupan en sus listados.
+        @else
+            La <strong>categoría principal</strong> de un artículo forma parte de su dirección; las demás solo lo añaden a sus listados.
+        @endif
     </p>
 
     <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -37,7 +41,10 @@
                         @if($category->is_default)<span class="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-600">de reserva</span>@endif
                         @if($category->description)<div class="text-xs font-normal text-gray-500">{{ $category->description }}</div>@endif
                     </td>
-                    <td class="px-4 py-3 font-mono text-xs text-gray-600">{{ $category->slug }}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-gray-600">
+                        {{ $category->slug }}
+                        @if($category->slug === $blog->hiddenCategorySlug())<div class="font-sans text-gray-500">Es el propio blog: sin página propia</div>@endif
+                    </td>
                     <td class="px-4 py-3 text-gray-600">{{ $category->published_count }}</td>
                     <td class="px-4 py-3 text-right whitespace-nowrap">
                         <a href="{{ route('categories.edit', [$blog, $category]) }}" class="text-indigo-700 hover:underline">Editar</a>

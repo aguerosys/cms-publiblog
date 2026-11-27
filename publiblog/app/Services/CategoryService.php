@@ -57,7 +57,7 @@ class CategoryService
         $candidate = $base;
         $n = 2;
 
-        while ($this->slugs->isReserved($candidate) || $this->exists($blog, $candidate) || $this->collidesWithLegacyArticle($blog, $candidate)) {
+        while ($this->slugs->isReserved($candidate) || $this->exists($blog, $candidate) || $this->collidesWithArticle($blog, $candidate)) {
             $suffix = '-'.$n++;
             $candidate = rtrim(substr($base, 0, (int) config('publiblog.slug_max_length') - strlen($suffix)), '-').$suffix;
         }
@@ -66,14 +66,19 @@ class CategoryService
     }
 
     /**
-     * ¿Hay un artículo del formato anterior (archivo en la raíz) cuya dirección es /blog/{slug}? La carpeta de
-     * la categoría la taparía, así que ese slug no se puede usar hasta que el artículo se republique con categoría.
+     * ¿Hay un artículo cuya dirección es /blog/{slug}? La carpeta de la categoría la taparía. Sin la categoría en
+     * la URL cuenta cualquier artículo (también borradores); con ella, solo los publicados con el formato anterior
+     * (archivo en la raíz), hasta que se republiquen con categoría.
      */
-    public function collidesWithLegacyArticle(Blog $blog, string $slug): bool
+    public function collidesWithArticle(Blog $blog, string $slug): bool
     {
+        // La categoría que es el propio blog no tiene carpeta propia: no tapa nada.
+        if ($slug === $blog->hiddenCategorySlug()) {
+            return false;
+        }
+
         return Article::where('blog_id', $blog->id)
-            ->whereNotNull('remote_path')
-            ->where('remote_path', 'not like', '%/%')
+            ->when(! $blog->usesFlatUrls(), fn ($q) => $q->whereNotNull('remote_path')->where('remote_path', 'not like', '%/%'))
             ->where('slug', $slug)
             ->exists();
     }

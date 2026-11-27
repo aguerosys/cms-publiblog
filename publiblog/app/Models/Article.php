@@ -92,11 +92,11 @@ class Article extends Model
         return $this->content_hash !== null && $this->content_hash !== $this->published_hash;
     }
 
-    /** Ruta pública (relativa a /blog/) del artículo publicado: «cocina/mi-articulo». */
+    /** Ruta pública (relativa a /blog/) del artículo publicado: «cocina/mi-articulo» o «mi-articulo». */
     public function publicPath(): string
     {
         return $this->remote_path
-            ? ArticleLocator::publicPath($this->remote_path)
+            ? ArticleLocator::publicPath($this->remote_path, $this->slug)
             : (string) $this->slug;
     }
 

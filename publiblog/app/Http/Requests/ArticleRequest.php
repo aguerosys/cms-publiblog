@@ -51,6 +51,8 @@ class ArticleRequest extends FormRequest
                         $fail("«{$slug}» es una palabra reservada.");
                     } elseif ($slugs->isTaken($blog, $slug, $article)) {
                         $fail("Ya existe un artículo con el slug «{$slug}».");
+                    } elseif ($slugs->isCategorySlug($blog, $slug)) {
+                        $fail("«{$slug}» ya es la dirección de una categoría. Elige otro slug.");
                     }
                 },
             ],
@@ -59,9 +61,11 @@ class ArticleRequest extends FormRequest
                 function ($attribute, $value, $fail) use ($blog, $publish) {
                     $ids = array_values(array_unique(array_filter(array_map('intval', (array) $value))));
 
-                    // La principal forma la URL y no se asigna por omisión: para publicar hay que elegir.
+                    // No se asigna ninguna por omisión (la principal puede formar la URL): para publicar hay que elegir.
                     if ($publish && ! $ids) {
-                        $fail('Elige al menos una categoría para publicar: la principal forma la dirección del artículo.');
+                        $fail($blog->usesFlatUrls()
+                            ? 'Elige al menos una categoría para publicar.'
+                            : 'Elige al menos una categoría para publicar: la principal forma la dirección del artículo.');
                     }
 
                     if ($ids &&Category::where('blog_id', $blog->id)->whereIn('id', $ids)->count() !== count($ids)) {

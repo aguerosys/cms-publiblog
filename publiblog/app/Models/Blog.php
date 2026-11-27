@@ -14,6 +14,12 @@ class Blog extends Model
     public const STATUS_CONNECTION_ERROR = 'connection_error';
     public const STATUS_HOSTKEY_CHANGED = 'hostkey_changed';
 
+    /** /blog/{categoria}/{slug}: la categoría principal forma parte de la dirección. */
+    public const URL_CATEGORY = 'category';
+
+    /** /blog/{slug}: las categorías solo agrupan en listados (como un WordPress con /blog/%postname%/). */
+    public const URL_FLAT = 'flat';
+
     protected $guarded = [];
 
     protected static function booted(): void
@@ -89,6 +95,21 @@ class Blog extends Model
     public function canPublish(): bool
     {
         return in_array($this->status, [self::STATUS_ACTIVE, self::STATUS_CONNECTION_ERROR], true);
+    }
+
+    /** ¿Los artículos van en /blog/{slug}, sin la categoría? */
+    public function usesFlatUrls(): bool
+    {
+        return $this->url_format === self::URL_FLAT;
+    }
+
+    /**
+     * Con la URL sin categoría, una categoría llamada como la carpeta del blog («blog») es el propio blog:
+     * no tiene página (/blog/blog/) ni sale en el menú ni en las migas. En el otro formato no hay ninguna.
+     */
+    public function hiddenCategorySlug(): ?string
+    {
+        return $this->usesFlatUrls() ? trim((string) config('publiblog.public_prefix'), '/') : null;
     }
 
     /** URL pública de la carpeta del blog: https://dominio.com/blog */
