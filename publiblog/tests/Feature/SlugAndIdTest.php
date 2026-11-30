@@ -36,10 +36,13 @@ class SlugAndIdTest extends TestCase
 
     public function test_slug_respects_max_length(): void
     {
-        $slug = app(SlugService::class)->normalize(str_repeat('palabra ', 30));
+        $slugs = app(SlugService::class);
+        $slug = $slugs->normalize(str_repeat('palabra ', 30));
 
-        $this->assertLessThanOrEqual(80, strlen($slug));
+        $this->assertLessThanOrEqual(200, strlen($slug));
+        $this->assertGreaterThan(190, strlen($slug)); // admite las direcciones largas de WordPress
         $this->assertStringEndsNotWith('-', $slug);
+        $this->assertLessThanOrEqual(80, strlen($slugs->normalize(str_repeat('palabra ', 30), 80)));
     }
 
     public function test_reserved_slugs_are_never_generated(): void

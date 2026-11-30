@@ -86,8 +86,9 @@ class ArticleIndexer
     }
 
     /**
-     * Reconstruye la tabla `media` desde las imágenes guardadas en el CMS. El nombre
-     * ({public_id}-{n}-{hash8}.{ext}) identifica el artículo; las medidas y el hash se recalculan.
+     * Reconstruye la tabla `media` desde las imágenes guardadas en el CMS. La carpeta
+     * ({public_id}-{hash8}/nombre) o, en las antiguas, el nombre ({public_id}-{n}-{hash8}.{ext}) identifican
+     * el artículo; las medidas y el hash se recalculan.
      * Quedan sin marcar como subidas: la próxima publicación comprueba el servidor y las sube si faltan.
      */
     public function reindexMedia(Blog $blog): int
@@ -95,7 +96,7 @@ class ArticleIndexer
         $count = 0;
 
         foreach (Storage::disk('blogs')->files($blog->id.'/media', true) as $path) {
-            if (! preg_match('#/media/(\d{4})/((\d{6})-\d+-[0-9a-f]{8}\.(jpg|png|webp))$#', $path, $m)) {
+            if (! preg_match('#/media/(\d{4}/(\d{6,})-(?:[0-9a-f]{8}/[A-Za-z0-9._-]+|\d+-[0-9a-f]{8}\.(?:jpg|png|webp)))$#', $path, $m)) {
                 continue;
             }
 
@@ -112,9 +113,9 @@ class ArticleIndexer
 
             Media::create([
                 'blog_id' => $blog->id,
-                'article_id' => Article::withTrashed()->where('blog_id', $blog->id)->where('public_id', $m[3])->value('id'),
+                'article_id' => Article::withTrashed()->where('blog_id', $blog->id)->where('public_id', $m[2])->value('id'),
                 'local_path' => $path,
-                'remote_path' => "img/{$m[1]}/{$m[2]}",
+                'remote_path' => "img/{$m[1]}",
                 'mime' => $info['mime'],
                 'sha256' => hash('sha256', $bytes),
                 'width' => $info[0],

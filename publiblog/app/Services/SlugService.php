@@ -9,11 +9,15 @@ use Illuminate\Support\Str;
 
 class SlugService
 {
-    /** Normaliza texto libre a slug: transliteración, minúsculas, a-z 0-9 y guiones. */
-    public function normalize(?string $text): string
+    /**
+     * Normaliza texto libre a slug: transliteración, minúsculas, a-z 0-9 y guiones.
+     *
+     * @param  int|null  $max  largo máximo; por defecto el de un artículo (las categorías usan uno menor)
+     */
+    public function normalize(?string $text, ?int $max = null): string
     {
         $slug = Str::slug((string) $text, '-', 'es');
-        $max = (int) config('publiblog.slug_max_length');
+        $max ??= (int) config('publiblog.slug_max_length');
 
         if (strlen($slug) > $max) {
             $slug = rtrim(substr($slug, 0, $max), '-');
@@ -38,10 +42,10 @@ class SlugService
     }
 
     /** Un slug válido para construir rutas y reglas: nunca texto sin validar. */
-    public function isValid(string $slug): bool
+    public function isValid(string $slug, ?int $max = null): bool
     {
         return $slug !== ''
-            && strlen($slug) <= (int) config('publiblog.slug_max_length')
+            && strlen($slug) <= ($max ?? (int) config('publiblog.slug_max_length'))
             && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) === 1;
     }
 

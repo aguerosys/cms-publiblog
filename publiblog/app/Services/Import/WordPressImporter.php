@@ -389,7 +389,7 @@ class WordPressImporter
             return $this->categorySlugs[$nice];
         }
 
-        $slug = $this->slugs->normalize(rawurldecode($nice));
+        $slug = $this->slugs->normalize(rawurldecode($nice), (int) config('publiblog.category_slug_max_length'));
 
         if ($slug === '' || ! $this->slugs->isValid($slug) || $this->slugs->isReserved($slug) || $this->categories->collidesWithArticle($blog, $slug)) {
             $slug = $this->categories->uniqueSlug($blog, $name);
@@ -445,7 +445,7 @@ class WordPressImporter
         foreach ($found as $nice => $name) {
             $slug = $this->categorySlug($blog, $nice, $name);
 
-            if ($this->slugs->normalize(rawurldecode($nice)) !== $slug && ! isset($this->noted[$nice])) {
+            if ($this->slugs->normalize(rawurldecode($nice), (int) config('publiblog.category_slug_max_length')) !== $slug && ! isset($this->noted[$nice])) {
                 $this->noted[$nice] = true;
                 $notes[] = "la categoría «{$name}» no podía usar su slug de WordPress: se usó «{$slug}»";
             }
@@ -709,12 +709,16 @@ class WordPressImporter
         $candidates = array_unique([$original, $url]);
 
         $tmp = null;
+        $name = 'imagen.jpg';
 
         try {
             foreach ($candidates as $candidate) {
                 $tmp = $this->fetch($candidate, $options);
 
                 if ($tmp) {
+                    // El nombre del archivo que se ha descargado (el original o, si no existe, la miniatura).
+                    $name = rawurldecode(basename((string) parse_url($candidate, PHP_URL_PATH))) ?: $name;
+
                     break;
                 }
             }
@@ -725,7 +729,7 @@ class WordPressImporter
                 return null;
             }
 
-            return $this->media->store($blog, $article, new UploadedFile($tmp, basename(parse_url($url, PHP_URL_PATH) ?: 'imagen.jpg'), null, null, true));
+            return $this->media->store($blog, $article, new UploadedFile($tmp, $name, null, null, true), $name);
         } catch (InvalidArgumentException $e) {
             $notes[] = 'imagen no importada ('.$e->getMessage().'): '.$url;
 

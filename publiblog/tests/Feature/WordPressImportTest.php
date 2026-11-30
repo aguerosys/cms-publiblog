@@ -381,9 +381,10 @@ XML);
         $media = Media::sole();
         $this->assertSame($article->id, $media->article_id);
         $this->assertLessThanOrEqual(1600, $media->width);
-        $this->assertStringStartsWith('img/', $media->remote_path);
+        $this->assertMatchesRegularExpression('#^img/\d{4}/\d{6}-[0-9a-f]{8}/foto\.jpg$#', $media->remote_path);
 
         $body = $this->articleJson($article)['body_html'];
+        $this->assertStringContainsString('alt="Foto"', $body);
         $this->assertStringContainsString('src="/blog/'.$media->remote_path.'"', $body);
         $this->assertStringNotContainsString('old.dialogf.com', $body);
         $this->assertStringNotContainsString('srcset', $body);
@@ -400,7 +401,23 @@ XML);
         $this->import(['download' => true]);
 
         $this->assertSame(1, Media::count());
+        $this->assertStringEndsWith('/foto.jpg', Media::sole()->remote_path);
         Http::assertSent(fn ($r) => $r->url() === 'https://old.dialogf.com/wp-content/uploads/2024/03/foto.jpg');
+    }
+
+    public function test_the_wordpress_file_name_is_kept_even_with_encoded_characters_or_only_a_thumbnail(): void
+    {
+        Http::fake(function ($request) {
+            return str_contains($request->url(), 'solo-miniatura.jpg') ? Http::response('no', 404) : Http::response($this->jpeg, 200);
+        });
+        $this->writeXml($this->wpPost(['content' => '<p><img src="https://old.dialogf.com/wp-content/uploads/2024/03/Campa%C3%B1a-Verano.jpg" alt="Campaña"></p>'
+            .'<p><img src="https://old.dialogf.com/wp-content/uploads/2024/03/solo-miniatura-300x200.jpg"></p>']));
+
+        $this->import(['download' => true]);
+
+        $names = Media::orderBy('id')->pluck('remote_path')->map(fn ($p) => basename($p))->all();
+        $this->assertSame(['Campana-Verano.jpg', 'solo-miniatura-300x200.jpg'], $names);
+        $this->assertStringContainsString('alt="Campaña"', $this->articleJson(Article::sole())['body_html']);
     }
 
     public function test_unavailable_or_unsupported_images_are_reported_not_fatal(): void

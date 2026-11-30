@@ -6,6 +6,7 @@ use App\Models\Blog;
 use App\Models\Media;
 use App\Services\Remote\RemoteErrorMapper;
 use App\Services\Remote\RemoteFilesystemFactory;
+use App\Services\Remote\RemoteWriter;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -100,9 +101,7 @@ class MediaCleaner
             foreach ($found['rows'] as $media) {
                 try {
                     if ($media->uploaded_at !== null && $fs) {
-                        if ($fs->fileExists($media->remote_path)) {
-                            $fs->delete($media->remote_path);
-                        }
+                        RemoteWriter::remove($fs, $media->remote_path); // con su carpeta, si queda vacía
 
                         $result['remote']++;
                     }

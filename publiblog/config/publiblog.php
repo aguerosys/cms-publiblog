@@ -16,7 +16,10 @@ return [
         ...array_filter(explode(',', (string) env('PUBLIBLOG_RESERVED_SLUGS', ''))),
     ],
 
-    'slug_max_length' => (int) env('PUBLIBLOG_SLUG_MAX', 80),
+    // Largo máximo de la dirección de un artículo (WordPress admite 200, y la columna también: no se puede
+    // pasar) y de la carpeta de una categoría.
+    'slug_max_length' => min(200, (int) env('PUBLIBLOG_SLUG_MAX', 200)),
+    'category_slug_max_length' => 80,
 
     /*
     | Imágenes: se recodifican siempre en el servidor (sin EXIF ni cargas ocultas).

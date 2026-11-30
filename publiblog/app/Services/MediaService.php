@@ -8,6 +8,7 @@ use App\Models\Media;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -17,9 +18,19 @@ use InvalidArgumentException;
  */
 class MediaService
 {
+    /**
+     * Ruta de una imagen dentro de /blog/: img/{año}/{artículo}-{hash8}/{nombre original}. La carpeta permite
+     * conservar el nombre sin que dos «imagen.jpg» se pisen. Las anteriores van sin carpeta:
+     * img/{año}/{artículo}-{n}-{hash8}.{ext}. Esta expresión admite las dos.
+     */
+    public const PATH_PATTERN = 'img/\d{4}/(?:\d{6,}-[0-9a-f]{8}/)?[A-Za-z0-9._-]+';
+
     private const MAX_PIXELS = 60_000_000;
 
-    public function store(Blog $blog, Article $article, UploadedFile $file): Media
+    private const MAX_NAME_LENGTH = 150;
+
+    /** @param  string|null  $originalName  nombre que traía el archivo, si no es el del propio $file */
+    public function store(Blog $blog, Article $article, UploadedFile $file, ?string $originalName = null): Media
     {
         $cfg = config('publiblog.images');
 
@@ -51,24 +62,57 @@ class MediaService
         [$binary, $ext, $width, $height] = $this->recode($bytes, $mime, $cfg);
 
         $sha = hash('sha256', $binary);
-        $n = Media::where('article_id', $article->id)->count() + 1;
-        $name = sprintf('%s-%d-%s.%s', $article->public_id, $n, substr($sha, 0, 8), $ext);
-        $year = now()->format('Y');
+        $name = self::fileName($originalName ?? $file->getClientOriginalName(), $ext);
+        $path = now()->format('Y').'/'.$article->public_id.'-'.substr($sha, 0, 8).'/'.$name;
 
-        $local = "{$blog->id}/media/{$year}/{$name}";
+        $local = "{$blog->id}/media/{$path}";
         Storage::disk('blogs')->put($local, $binary);
+
+        // El mismo archivo otra vez en el mismo artículo (p. ej. portada y cuerpo): es la misma imagen.
+        if ($existing = Media::where('blog_id', $blog->id)->where('remote_path', "img/{$path}")->first()) {
+            $existing->forceFill(['created_at' => now()])->save(); // se acaba de subir: la limpieza vuelve a contar la gracia
+
+            return $existing;
+        }
 
         return Media::create([
             'blog_id' => $blog->id,
             'article_id' => $article->id,
             'local_path' => $local,
-            'remote_path' => "img/{$year}/{$name}",
+            'remote_path' => "img/{$path}",
             'mime' => $ext === 'png' ? 'image/png' : ($ext === 'webp' ? 'image/webp' : 'image/jpeg'),
             'sha256' => $sha,
             'width' => $width,
             'height' => $height,
             'bytes' => strlen($binary),
         ]);
+    }
+
+    /**
+     * El nombre original, cambiando solo lo que una URL o el servidor no admiten: espacios y símbolos pasan a
+     * guion, las letras acentuadas pierden el acento y una doble extensión ejecutable («foto.php.jpg») deja de
+     * serlo. La extensión se conserva salvo que no corresponda al contenido real.
+     *
+     * @param  string  $ext  extensión que corresponde al contenido: jpg, png o webp
+     */
+    public static function fileName(string $original, string $ext): string
+    {
+        $name = Str::ascii(basename(str_replace('\\', '/', $original)));
+        $dot = strrpos($name, '.');
+        $base = $dot === false ? $name : substr($name, 0, $dot);
+        $given = $dot === false ? '' : substr($name, $dot + 1);
+
+        if (in_array(strtolower($given), $ext === 'jpg' ? ['jpg', 'jpeg'] : [$ext], true)) {
+            $ext = $given;
+        } elseif (! in_array(strtolower($given), ['', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tif', 'tiff', 'avif', 'heic'], true)) {
+            $base = $name; // lo que seguía al punto no era una extensión de imagen: es parte del nombre
+        }
+
+        $base = preg_replace(['/^[^A-Za-z0-9_-]+|[^A-Za-z0-9_-]+$/', '/[^A-Za-z0-9._-]+/'], ['', '-'], $base) ?? '';
+        $base = preg_replace('/\.(?=(?:php\d?|phtml|phar|pht|shtml?|x?html?|m?js|cgi|pl|py|sh|aspx?|jsp|svg)(?![A-Za-z0-9]))/i', '-', $base) ?? '';
+        $base = rtrim(substr($base, 0, self::MAX_NAME_LENGTH), '.');
+
+        return ($base !== '' ? $base : 'imagen').'.'.$ext;
     }
 
     /** Tipo real por el contenido, nunca por la extensión ni por el tipo que declara el navegador. */
@@ -304,6 +348,6 @@ class MediaService
 
     private function publicPathRegex(): string
     {
-        return '#/'.preg_quote(config('publiblog.public_prefix'), '#').'/img/\d{4}/[A-Za-z0-9._-]+#';
+        return '#/'.preg_quote(config('publiblog.public_prefix'), '#').'/'.self::PATH_PATTERN.'#';
     }
 }

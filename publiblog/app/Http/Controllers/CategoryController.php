@@ -50,13 +50,13 @@ class CategoryController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'slug' => [
-                'nullable', 'string', 'max:'.config('publiblog.slug_max_length'),
+                'nullable', 'string', 'max:'.config('publiblog.category_slug_max_length'),
                 function ($attribute, $value, $fail) use ($blog) {
                     if (blank($value)) {
                         return;
                     }
 
-                    $slug = $this->slugs->normalize($value);
+                    $slug = $this->slugs->normalize($value, (int) config('publiblog.category_slug_max_length'));
 
                     if (! $this->slugs->isValid($slug)) {
                         $fail('El slug solo puede llevar letras, números y guiones.');

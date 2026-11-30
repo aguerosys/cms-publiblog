@@ -11,6 +11,13 @@ En el blog, campo **«Formato de URL de los artículos»**:
 
 Hay que elegirlo **antes de importar**. Si se cambia después, se pulsa **«Regenerar blog»**: mueve todos los artículos y deja un 301 desde cada dirección anterior.
 
+Las direcciones largas se conservan (hasta 200 caracteres, el máximo de WordPress). En un blog importado antes del 30/11/2026, las de más de 80 quedaron recortadas y su URL antigua da 404; se recuperan, con un 301 desde la recortada, así:
+
+```
+php artisan blog:restore-wp-slugs {blog} --dry-run
+php artisan blog:restore-wp-slugs {blog}
+```
+
 ## Qué cubre el CMS y qué no
 
 | URL antigua de WordPress | Sin categoría (`/blog/articulo`) | Con categoría |
@@ -65,7 +72,7 @@ Orden pensado para que la web no quede sin blog más que unos minutos:
 
 ## Imágenes
 
-El importador descarga o copia las imágenes de cada entrada a `/blog/img/…` y reescribe sus enlaces. Aun así **no se borra `wp-content/uploads`**: otras páginas de la web, correos o webs externas pueden enlazarlas. Al ser archivos existentes, Apache los sirve tal cual sin reglas extra.
+El importador descarga o copia las imágenes de cada entrada a `/blog/img/{año}/{carpeta}/{nombre original}` y reescribe sus enlaces. Conserva el nombre del archivo (solo cambia espacios, acentos y símbolos que una URL no admite) y el texto alternativo (`alt`) de las imágenes del texto y de la destacada. Aun así **no se borra `wp-content/uploads`**: otras páginas de la web, correos o webs externas pueden enlazarlas. Al ser archivos existentes, Apache los sirve tal cual sin reglas extra.
 
 ## Decisiones abiertas y riesgos
 

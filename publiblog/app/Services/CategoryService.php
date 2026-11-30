@@ -53,13 +53,14 @@ class CategoryService
     /** Slug libre para una categoría nueva a partir de un texto (nunca reservado ni repetido). */
     public function uniqueSlug(Blog $blog, string $text): string
     {
-        $base = $this->slugs->normalize($text) ?: 'categoria';
+        $max = (int) config('publiblog.category_slug_max_length');
+        $base = $this->slugs->normalize($text, $max) ?: 'categoria';
         $candidate = $base;
         $n = 2;
 
         while ($this->slugs->isReserved($candidate) || $this->exists($blog, $candidate) || $this->collidesWithArticle($blog, $candidate)) {
             $suffix = '-'.$n++;
-            $candidate = rtrim(substr($base, 0, (int) config('publiblog.slug_max_length') - strlen($suffix)), '-').$suffix;
+            $candidate = rtrim(substr($base, 0, $max - strlen($suffix)), '-').$suffix;
         }
 
         return $candidate;
@@ -94,7 +95,7 @@ class CategoryService
     /** @param array{name:string,slug?:?string,description?:?string,is_default?:bool} $data */
     public function create(Blog $blog, array $data): Category
     {
-        $slug = $this->slugs->normalize($data['slug'] ?? '');
+        $slug = $this->slugs->normalize($data['slug'] ?? '', (int) config('publiblog.category_slug_max_length'));
         $slug = $slug !== '' ? $slug : $this->uniqueSlug($blog, $data['name']);
 
         return DB::transaction(function () use ($blog, $data, $slug) {

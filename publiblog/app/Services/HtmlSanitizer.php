@@ -88,7 +88,7 @@ class HtmlSanitizer
             return $html;
         }
 
-        $imgPattern = '#^/'.preg_quote(config('publiblog.public_prefix'), '#').'/img/\d{4}/[A-Za-z0-9._-]+$#';
+        $imgPattern = '#^/'.preg_quote(config('publiblog.public_prefix'), '#').'/'.MediaService::PATH_PATTERN.'$#';
 
         foreach (iterator_to_array($doc->getElementsByTagName('img')) as $img) {
             /** @var DOMElement $img */

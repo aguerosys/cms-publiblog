@@ -81,7 +81,7 @@
         <article class="blog-tarjeta">
           @if($item->featured_image)
           <a class="blog-tarjeta__imagen" href="{{ $item->url }}" tabindex="-1" aria-hidden="true">
-            <img src="{{ $item->featured_image->url }}" alt=""
+            <img src="{{ $item->featured_image->url }}" alt="{{ $item->featured_image->alt ?? '' }}"
                  @if($item->featured_image->width) width="{{ $item->featured_image->width }}" @endif
                  @if($item->featured_image->height) height="{{ $item->featured_image->height }}" @endif
                  loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}" decoding="async" />
