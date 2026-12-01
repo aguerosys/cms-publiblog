@@ -186,10 +186,11 @@ class BlogRegenerator
             $this->publisher->guardBlog($blog);
             $fs = $this->remote->make($blog->fresh());
 
-            // Con cabecera y pie compartidos, el .htaccess y los fragmentos tienen que estar antes de que
-            // los artículos pasen a referenciarlos; si no, quedarían sin cabecera mientras dura la regeneración.
-            if ($afterId === 0 && $blog->ssi_enabled) {
-                $this->prepareSsi($fs, $blog, $deployment);
+            // El .htaccess va primero: si cambiaron sus reglas, las páginas nuevas no enlazan a direcciones que el
+            // servidor aún redirija al revés (el navegador recordaría esa redirección). Con cabecera y pie
+            // compartidos, además, los fragmentos tienen que estar antes de que los artículos los referencien.
+            if ($afterId === 0) {
+                $blog->ssi_enabled ? $this->prepareSsi($fs, $blog, $deployment) : $this->applyHtaccess($fs, $blog, $deployment);
             }
 
             $import = $deployment->action === 'import';
@@ -212,8 +213,7 @@ class BlogRegenerator
 
             // Hubo artículos que cambiaron de sitio: sus redirecciones se escriben ya, sin esperar al final.
             if ($moved) {
-                $applied = $this->htaccess->apply($fs, $this->htaccess->buildBlock($blog));
-                $deployment->files_count += $applied['changed'] ? 1 : 0;
+                $this->applyHtaccess($fs, $blog, $deployment);
             }
 
             if ($articles->count() === $batch) {
@@ -420,10 +420,15 @@ class BlogRegenerator
         return false;
     }
 
-    private function prepareSsi(FilesystemOperator $fs, Blog $blog, Deployment $deployment): void
+    private function applyHtaccess(FilesystemOperator $fs, Blog $blog, Deployment $deployment): void
     {
         $applied = $this->htaccess->apply($fs, $this->htaccess->buildBlock($blog));
         $deployment->files_count += $applied['changed'] ? 1 : 0;
+    }
+
+    private function prepareSsi(FilesystemOperator $fs, Blog $blog, Deployment $deployment): void
+    {
+        $this->applyHtaccess($fs, $blog, $deployment);
 
         $this->listing->sync($fs, $blog, onChange: function () use ($deployment) {
             $deployment->files_count++;
@@ -433,8 +438,7 @@ class BlogRegenerator
     /** Reglas .htaccess, listado y sitemap: una sola vez al final, no por artículo. */
     private function finalize(FilesystemOperator $fs, Blog $blog, Deployment $deployment): void
     {
-        $applied = $this->htaccess->apply($fs, $this->htaccess->buildBlock($blog));
-        $deployment->files_count += $applied['changed'] ? 1 : 0;
+        $this->applyHtaccess($fs, $blog, $deployment);
 
         $this->listing->sync($fs, $blog, onChange: function () use ($deployment) {
             $deployment->files_count++;

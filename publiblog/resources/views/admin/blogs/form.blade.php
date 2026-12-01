@@ -20,8 +20,8 @@
                 <div class="sm:col-span-2">
                     <label for="url_format" class="mb-1 block text-sm font-medium text-gray-700">Formato de URL de los artículos</label>
                     <select id="url_format" name="url_format" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm sm:w-1/2">
-                        <option value="category" @selected(old('url_format', $blog->url_format ?: 'category') === 'category')>/blog/categoria/articulo</option>
-                        <option value="flat" @selected(old('url_format', $blog->url_format) === 'flat')>/blog/articulo (sin la categoría)</option>
+                        <option value="category" @selected(old('url_format', $blog->url_format ?: 'category') === 'category')>/blog/categoria/articulo/</option>
+                        <option value="flat" @selected(old('url_format', $blog->url_format) === 'flat')>/blog/articulo/ (sin la categoría)</option>
                     </select>
                     <p class="mt-1 text-xs text-gray-500">
                         Sin la categoría es el formato para conservar las direcciones de un WordPress tipo /blog/articulo/: elígelo antes de importar.

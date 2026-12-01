@@ -111,14 +111,14 @@ class PublishFlowTest extends TestCase
 
         $html = file_get_contents($this->remoteDir.'/'.$article->remote_path);
         $this->assertStringContainsString('<meta name="blog-article-id" content="000001">', $html);
-        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/general/5-consejos-para-reformar-tu-cocina">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/general/5-consejos-para-reformar-tu-cocina/">', $html);
         $this->assertStringContainsString('<html lang="es">', $html);
         $this->assertSame(1, preg_match_all('/<h1[\s>]/', $html));
         $this->assertStringContainsString('/blog/img/'.date('Y').'/', $html);
 
         // El .htaccess no lleva una regla por artículo: solo las genéricas.
         $ht = file_get_contents($this->remoteDir.'/.htaccess');
-        $this->assertStringContainsString('RewriteRule ^(.+)$ $1.html [END]', $ht);
+        $this->assertStringContainsString('RewriteRule ^(.+)/$ $1.html [END]', $ht);
         $this->assertStringNotContainsString('5-consejos', $ht);
         $this->assertSame(3, substr_count($ht, 'RewriteRule'));
     }
@@ -135,7 +135,7 @@ class PublishFlowTest extends TestCase
         $this->assertSame(1, $json['schema_version']);
         $this->assertSame('000001', $json['public_id']);
         $this->assertSame('5-consejos-para-reformar-tu-cocina', $json['slug']);
-        $this->assertSame('https://cliente-a.com/blog/general/5-consejos-para-reformar-tu-cocina', $json['seo']['canonical']);
+        $this->assertSame('https://cliente-a.com/blog/general/5-consejos-para-reformar-tu-cocina/', $json['seo']['canonical']);
         $this->assertSame([['slug' => 'general', 'name' => 'General']], $json['categories']);
         $this->assertNotNull($storage->readHtml($this->blog->id, '000001'));
     }
@@ -485,7 +485,7 @@ class PublishFlowTest extends TestCase
         $this->assertStringNotContainsString('../etc', $block);
         // 3 genéricas + la regla del archivo anterior (su nombre sí es válido) + la única redirección válida.
         $this->assertSame(5, substr_count($block, 'RewriteRule '));
-        $this->assertStringContainsString('RewriteRule ^sin-peligro/?$ https://cliente-a.com/blog/x [R=301,L]', $block);
+        $this->assertStringContainsString('RewriteRule ^sin-peligro/?$ https://cliente-a.com/blog/x/ [R=301,L]', $block);
     }
 
     public function test_reindex_rebuilds_the_same_index(): void

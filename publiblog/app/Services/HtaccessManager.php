@@ -22,14 +22,15 @@ use League\Flysystem\FilesystemOperator;
  *   RewriteCond %{REQUEST_FILENAME} -f [OR]
  *   RewriteCond %{REQUEST_FILENAME} -d
  *   RewriteRule ^ - [END]
- *   # 2. las URL de artículo no llevan barra final
- *   RewriteRule ^(.+)/$ https://dominio.com/blog/$1 [R=301,L]
- *   # 3. /categoria/slug -> /categoria/slug.html
+ *   # 2. las URL de artículo terminan en barra: sin ella se redirige
  *   RewriteCond %{REQUEST_FILENAME}.html -f
- *   RewriteRule ^(.+)$ $1.html [END]
+ *   RewriteRule ^(.*[^/])$ https://dominio.com/blog/$1/ [R=301,L]
+ *   # 3. /categoria/slug/ -> /categoria/slug.html
+ *   RewriteCond %{REQUEST_FILENAME}.html -f
+ *   RewriteRule ^(.+)/$ $1.html [END]
  *   # 4. artículos anteriores a las categorías (000123-slug.html) y URL antiguas
  *   RewriteRule ^slug/?$ 000123-slug.html [END]
- *   RewriteRule ^vieja/url/?$ https://dominio.com/blog/categoria/slug [R=301,L]
+ *   RewriteRule ^vieja/url/?$ https://dominio.com/blog/categoria/slug/ [R=301,L]
  *   # END publiblog
  */
 class HtaccessManager
@@ -100,11 +101,12 @@ class HtaccessManager
             'RewriteCond %{REQUEST_FILENAME} -d',
             'RewriteRule ^ - [END]',
             ...$this->wordpressLines($blog, $target),
-            '# Las URL de articulo no llevan barra final.',
-            'RewriteRule ^(.+)/$ '.$target.'$1 [R=301,L]',
-            '# /categoria/slug sirve /categoria/slug.html',
+            '# Las URL de articulo terminan en barra: sin ella se redirige.',
             'RewriteCond %{REQUEST_FILENAME}.html -f',
-            'RewriteRule ^(.+)$ $1.html [END]',
+            'RewriteRule ^(.*[^/])$ '.$target.'$1/ [R=301,L]',
+            '# /categoria/slug/ sirve /categoria/slug.html',
+            'RewriteCond %{REQUEST_FILENAME}.html -f',
+            'RewriteRule ^(.+)/$ $1.html [END]',
             '# Articulos del formato anterior y URL antiguas con redireccion 301.',
         ];
     }
@@ -166,7 +168,7 @@ class HtaccessManager
 
         foreach ($article->redirects ?? [] as $old) {
             if (is_string($old) && $old !== $current && ArticleLocator::isValidPath($old)) {
-                $lines[$old] = sprintf('RewriteRule ^%s/?$ %s/%s/%s [R=301,L]', $old, $origin, $prefix, $current);
+                $lines[$old] = sprintf('RewriteRule ^%s/?$ %s/%s/%s/ [R=301,L]', $old, $origin, $prefix, $current);
             }
         }
 

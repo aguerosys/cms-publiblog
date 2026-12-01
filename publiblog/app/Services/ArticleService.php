@@ -96,7 +96,7 @@ class ArticleService
             'seo' => [
                 'meta_title' => trim((string) ($input['meta_title'] ?? '')),
                 'meta_description' => trim((string) ($input['meta_description'] ?? '')),
-                'canonical' => $file ? $blog->blogUrl().'/'.ArticleLocator::publicPath($file, $slug) : '',
+                'canonical' => $file ? ArticleLocator::url($blog, ArticleLocator::publicPath($file, $slug)) : '',
             ],
             'categories' => $categories,
             'published_at' => $published->setTimezone($blog->timezone)->toIso8601String(),

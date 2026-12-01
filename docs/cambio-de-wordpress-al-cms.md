@@ -6,10 +6,12 @@ Guía para sustituir un blog que hoy es un WordPress dentro de `/blog/` (caso de
 
 En el blog, campo **«Formato de URL de los artículos»**:
 
-- **`/blog/articulo` (sin la categoría)**: para un WordPress cuyas entradas son `/blog/mi-articulo/` (Dialogfy). Las direcciones quedan iguales; solo se quita la barra final, con un 301 que ya hace el CMS. Una categoría llamada «blog» se considera el propio blog: no tiene página (`/blog/blog/`) ni sale en el menú ni en las migas.
-- **`/blog/categoria/articulo`**: la principal forma parte de la dirección y las antiguas se redirigen.
+- **`/blog/articulo/` (sin la categoría)**: para un WordPress cuyas entradas son `/blog/mi-articulo/` (Dialogfy). Las direcciones quedan exactamente iguales, con su barra final. Una categoría llamada «blog» se considera el propio blog: no tiene página (`/blog/blog/`) ni sale en el menú ni en las migas.
+- **`/blog/categoria/articulo/`**: la principal forma parte de la dirección y las antiguas se redirigen.
 
 Hay que elegirlo **antes de importar**. Si se cambia después, se pulsa **«Regenerar blog»**: mueve todos los artículos y deja un 301 desde cada dirección anterior.
+
+Las direcciones de los artículos terminan siempre en «/»; pedidas sin ella, redirigen con un 301. En un blog publicado antes del 30/11/2026 (direcciones sin barra) hay que pulsar **«Regenerar blog»** una vez: actualiza páginas, listados, sitemap y `.htaccess`.
 
 Las direcciones largas se conservan (hasta 200 caracteres, el máximo de WordPress). En un blog importado antes del 30/11/2026, las de más de 80 quedaron recortadas y su URL antigua da 404; se recuperan, con un 301 desde la recortada, así:
 
@@ -20,9 +22,9 @@ php artisan blog:restore-wp-slugs {blog}
 
 ## Qué cubre el CMS y qué no
 
-| URL antigua de WordPress | Sin categoría (`/blog/articulo`) | Con categoría |
+| URL antigua de WordPress | Sin categoría (`/blog/articulo/`) | Con categoría |
 |---|---|---|
-| Entrada `/blog/mi-articulo/` | Misma dirección, sin la barra final (301) | 301 a `/blog/{categoria}/mi-articulo` |
+| Entrada `/blog/mi-articulo/` | La misma dirección | 301 a `/blog/{categoria}/mi-articulo/` |
 | Entrada en otra ruta dentro de `/blog/` (p. ej. `/blog/2021/05/mi-articulo/`) | 301 a la nueva | 301 a la nueva |
 | Entrada fuera de `/blog/` (`/mi-articulo/` en la raíz del dominio) | No: lo gestiona la web del cliente (el CSV de la importación es la tabla de equivalencias) | Igual |
 | Categorías `/blog/category/{slug}/` | 301 a `/blog/{slug}/` (la categoría «blog», a `/blog/`) | **No** |
@@ -58,7 +60,7 @@ Orden pensado para que la web no quede sin blog más que unos minutos:
 1. Aviso interno y exportación final de WordPress (por si hubo entradas nuevas desde el ensayo).
 2. En el servidor del cliente, **mover WordPress fuera de la carpeta del blog**: renombrar `/blog/` a `/blog-wp-copia/` y crear una `/blog/` nueva con solo `wp-content/uploads/` copiado dentro (las imágenes antiguas siguen sirviéndose como estáticas). No dejar el `.htaccess` de WordPress ni sus `.php` en `/blog/`.
 3. Dar de alta el blog real en el CMS (SFTP, ruta `/blog`), importar y publicar (`--publish`). El CMS escribe sus páginas, el sitemap y las redirecciones 301 de las entradas.
-4. Comprobar: `blog:verify`; 20 URLs antiguas devuelven 301 a la nueva; el listado, una categoría, `/blog/sitemap.xml` y un artículo responden 200 con cabecera, pie y estilos.
+4. Comprobar: `blog:verify`; 20 URLs antiguas responden 200 (misma dirección) o 301 a la nueva; el listado, una categoría, `/blog/sitemap.xml` y un artículo responden 200 con cabecera, pie y estilos.
 5. Añadir las redirecciones de etiquetas y feed (si se decidió), y las de categorías y paginación si el blog lleva la categoría en la URL.
 6. Search Console: enviar `/blog/sitemap.xml` y retirar el sitemap de Yoast. Actualizar `robots.txt` si apunta al antiguo.
 

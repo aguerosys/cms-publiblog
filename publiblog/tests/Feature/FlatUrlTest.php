@@ -116,7 +116,7 @@ class FlatUrlTest extends TestCase
             $article->refresh();
             $this->assertSame($article->slug.'.html', $article->remote_path);
             $this->assertTrue($this->exists($article->remote_path));
-            $this->assertSame('https://cliente-a.com/blog/'.$article->slug, $article->setRelation('blog', $this->blog->fresh())->url());
+            $this->assertSame('https://cliente-a.com/blog/'.$article->slug.'/', $article->setRelation('blog', $this->blog->fresh())->url());
         }
         $this->assertFalse($this->exists('blog'));
         $this->assertFalse($this->exists('ventas/tercero.html'));
@@ -124,22 +124,22 @@ class FlatUrlTest extends TestCase
 
         // Redirecciones desde las direcciones anteriores.
         $htaccess = $this->remote('.htaccess');
-        $this->assertStringContainsString('RewriteRule ^blog/primero/?$ https://cliente-a.com/blog/primero [R=301,L]', $htaccess);
-        $this->assertStringContainsString('RewriteRule ^ventas/tercero/?$ https://cliente-a.com/blog/tercero [R=301,L]', $htaccess);
+        $this->assertStringContainsString('RewriteRule ^blog/primero/?$ https://cliente-a.com/blog/primero/ [R=301,L]', $htaccess);
+        $this->assertStringContainsString('RewriteRule ^ventas/tercero/?$ https://cliente-a.com/blog/tercero/ [R=301,L]', $htaccess);
 
         // Canónica, datos estructurados, listado y sitemap con la dirección nueva; la categoría «blog» no se ve.
         $page = $this->remote('primero.html');
-        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/primero">', $page);
+        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/primero/">', $page);
         $this->assertStringNotContainsString('/blog/blog', $page);
         $all = $this->remote('index.html').$this->remote('pagina/2/index.html').$this->remote('sitemap.xml').$this->remote('ventas/index.html');
         $this->assertStringNotContainsString('/blog/blog', $all);
-        $this->assertStringContainsString('https://cliente-a.com/blog/tercero', $all);
+        $this->assertStringContainsString('https://cliente-a.com/blog/tercero/', $all);
         $this->assertStringContainsString('https://cliente-a.com/blog/ventas/', $this->remote('sitemap.xml'));
 
         // Los enlaces entre artículos apuntan directos; lo que no es un artículo propio no se toca.
         $links = $this->remote('segundo.html');
-        $this->assertStringContainsString('href="/blog/primero"', $links);
-        $this->assertStringContainsString('href="https://cliente-a.com/blog/primero#parte"', $links);
+        $this->assertStringContainsString('href="/blog/primero/"', $links);
+        $this->assertStringContainsString('href="https://cliente-a.com/blog/primero/#parte"', $links);
         $this->assertStringContainsString('href="/blog/blog/no-existe"', $links);
         $this->assertStringContainsString('href="https://otra.com/blog/blog/primero"', $links);
 
@@ -185,7 +185,7 @@ class FlatUrlTest extends TestCase
 
         $this->assertSame('150000-clientes.html', $a->remote_path);
         $this->assertSame('150000-clientes', $a->publicPath());
-        $this->assertStringContainsString('https://cliente-a.com/blog/150000-clientes', $this->remote('sitemap.xml'));
+        $this->assertStringContainsString('https://cliente-a.com/blog/150000-clientes/', $this->remote('sitemap.xml'));
         $this->assertStringNotContainsString('^clientes', $this->remote('.htaccess'));
     }
 
@@ -231,7 +231,7 @@ class FlatUrlTest extends TestCase
     public function test_the_panel_explains_the_format(): void
     {
         $this->actingAs($this->admin());
-        $this->get(route('blogs.edit', $this->blog))->assertSee('/blog/articulo (sin la categoría)');
+        $this->get(route('blogs.edit', $this->blog))->assertSee('/blog/articulo/ (sin la categoría)');
 
         $this->toFlat();
         $a = $this->draft('Texto', 1);
@@ -268,7 +268,7 @@ class FlatUrlTest extends TestCase
         $regenerator->runAll($regenerator->startImport($this->blog));
 
         $this->assertSame(['mi-entrada.html', 'otra-entrada.html'], Article::orderBy('slug')->pluck('remote_path')->all());
-        $this->assertStringContainsString('href="/blog/otra-entrada"', $this->remote('mi-entrada.html'));
+        $this->assertStringContainsString('href="/blog/otra-entrada/"', $this->remote('mi-entrada.html'));
         // La dirección es la misma que en WordPress: ninguna redirección por artículo y ninguna carpeta «blog».
         $this->assertStringNotContainsString('^mi-entrada', $this->remote('.htaccess'));
         $this->assertFalse($this->exists('blog'));

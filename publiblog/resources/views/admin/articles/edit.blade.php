@@ -79,6 +79,7 @@
                         <span class="shrink-0">{{ $blog->blogUrl() }}/@unless($blog->usesFlatUrls())<em>categoría</em>/@endunless</span>
                         <input id="slug" name="slug" value="{{ $v('slug', $json['slug'] ?? '') }}" @readonly($slugLocked)
                                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 {{ $slugLocked ? 'bg-gray-100 text-gray-500' : '' }}">
+                        <span class="shrink-0">/</span>
                     </div>
                     <p class="mt-1 text-xs text-gray-500">
                         @if($slugLocked) El slug no se puede cambiar una vez publicado. @else Se propone a partir del título y se puede editar hasta publicar. @endif
@@ -210,9 +211,9 @@
                 <p class="mt-3 text-xs text-gray-500">
                     <strong>Elige al menos una para publicar.</strong> La primera que marques es la principal; puedes cambiarla.
                     @if($blog->usesFlatUrls())
-                        En este blog la categoría no forma parte de la URL (<span class="font-mono">{{ $blog->blogUrl() }}/<em>slug</em></span>): solo agrupa el artículo en sus listados.
+                        En este blog la categoría no forma parte de la URL (<span class="font-mono">{{ $blog->blogUrl() }}/<em>slug</em>/</span>): solo agrupa el artículo en sus listados.
                     @else
-                        La categoría <strong>principal</strong> forma parte de la URL: <span class="font-mono">{{ $blog->blogUrl() }}/<em>categoría</em>/<em>slug</em></span>.
+                        La categoría <strong>principal</strong> forma parte de la URL: <span class="font-mono">{{ $blog->blogUrl() }}/<em>categoría</em>/<em>slug</em>/</span>.
                         @if($article->remote_path)
                             Si la cambias, la dirección actual redirigirá a la nueva automáticamente. Las demás solo agrupan el artículo en sus listados.
                         @else

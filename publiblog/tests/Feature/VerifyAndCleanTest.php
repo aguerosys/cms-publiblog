@@ -126,7 +126,7 @@ class VerifyAndCleanTest extends TestCase
 
         // Sin la regla genérica ningún artículo se serviría: se avisa en todos.
         $ht = file_get_contents($this->remoteDir.'/.htaccess');
-        file_put_contents($this->remoteDir.'/.htaccess', str_replace('RewriteRule ^(.+)$ $1.html [END]', '', $ht));
+        file_put_contents($this->remoteDir.'/.htaccess', str_replace('RewriteRule ^(.+)/$ $1.html [END]', '', $ht));
 
         $this->verify();
 

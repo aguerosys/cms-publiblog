@@ -4,7 +4,7 @@ return [
 
     /*
     | Prefijo público bajo el que viven los artículos en la web del cliente
-    | (https://dominio.com/blog/mi-articulo). El CMS solo escribe dentro de él.
+    | (https://dominio.com/blog/mi-articulo/). El CMS solo escribe dentro de él.
     */
     'public_prefix' => 'blog',
 

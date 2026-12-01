@@ -7,13 +7,15 @@ use App\Models\Blog;
 /**
  * Dónde vive un artículo en el servidor del cliente y qué URL tiene. Depende del formato de URL del blog:
  *
- *   con categoría   archivo {categoria-principal}/{slug}.html   URL /blog/{categoria-principal}/{slug}
- *   sin categoría   archivo {slug}.html                         URL /blog/{slug}
+ *   con categoría   archivo {categoria-principal}/{slug}.html   URL /blog/{categoria-principal}/{slug}/
+ *   sin categoría   archivo {slug}.html                         URL /blog/{slug}/
  *
- * El archivo se guarda en articles.remote_path y la URL va sin extensión (la sirve una única regla del .htaccess).
+ * El archivo se guarda en articles.remote_path. La URL va sin extensión y termina en «/» (la sirve una única
+ * regla del .htaccess; sin la barra, redirige con un 301). La «ruta pública» (publicPath, redirecciones) es la
+ * misma dirección sin las barras de los extremos.
  *
- * Los artículos anteriores a las categorías están en la raíz como `000123-slug.html` y su URL era
- * `/blog/slug`; siguen funcionando hasta que se republican (ver HtaccessManager).
+ * Los artículos anteriores a las categorías están en la raíz como `000123-slug.html` y su URL es
+ * `/blog/slug/`; siguen funcionando hasta que se republican (ver HtaccessManager).
  */
 class ArticleLocator
 {
@@ -26,6 +28,14 @@ class ArticleLocator
     public static function file(string $categorySlug, string $slug): string
     {
         return "{$categorySlug}/{$slug}.html";
+    }
+
+    /** Dirección completa de un artículo a partir de su ruta pública: siempre termina en «/». */
+    public static function url(Blog $blog, string $path): string
+    {
+        $path = trim($path, '/');
+
+        return $blog->blogUrl().'/'.($path !== '' ? $path.'/' : '');
     }
 
     /**

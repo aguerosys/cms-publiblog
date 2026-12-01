@@ -85,8 +85,8 @@ class LongSlugTest extends TestCase
 
         $this->assertSame(self::LONG, $article->slug);
         $this->assertSame(self::LONG.'.html', $article->remote_path);
-        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/'.self::LONG.'">', $this->remote(self::LONG.'.html'));
-        $this->assertStringContainsString('href="/blog/'.self::LONG.'"', $this->remote('corta.html'));
+        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/'.self::LONG.'/">', $this->remote(self::LONG.'.html'));
+        $this->assertStringContainsString('href="/blog/'.self::LONG.'/"', $this->remote('corta.html'));
     }
 
     public function test_the_longest_address_fits_with_the_longest_category_folder(): void
@@ -130,12 +130,12 @@ class LongSlugTest extends TestCase
         $this->assertSame(self::LONG, app(\App\Services\ArticleStorage::class)->readLiveJson($this->blog->id, $article->public_id)['slug']);
         $this->assertFileExists($this->remoteDir.'/'.self::LONG.'.html');
         $this->assertFileDoesNotExist($this->remoteDir.'/'.self::SHORT.'.html');
-        $this->assertStringContainsString('RewriteRule ^'.self::SHORT.'/?$ https://cliente-a.com/blog/'.self::LONG.' [R=301,L]', $this->remote('.htaccess'));
-        $this->assertStringContainsString('https://cliente-a.com/blog/'.self::LONG.'</loc>', $this->remote('sitemap.xml'));
-        $this->assertStringNotContainsString(self::SHORT.'<', $this->remote('sitemap.xml'));
-        $this->assertStringContainsString('https://cliente-a.com/blog/'.self::LONG.'"', $this->remote('index.html'));
+        $this->assertStringContainsString('RewriteRule ^'.self::SHORT.'/?$ https://cliente-a.com/blog/'.self::LONG.'/ [R=301,L]', $this->remote('.htaccess'));
+        $this->assertStringContainsString('https://cliente-a.com/blog/'.self::LONG.'/</loc>', $this->remote('sitemap.xml'));
+        $this->assertStringNotContainsString(self::SHORT.'/<', $this->remote('sitemap.xml'));
+        $this->assertStringContainsString('https://cliente-a.com/blog/'.self::LONG.'/"', $this->remote('index.html'));
         // El enlace desde la otra entrada se importó recortado: sigue llevando al artículo por la redirección.
-        $this->assertStringContainsString('href="/blog/'.self::SHORT.'"', $this->remote('corta.html'));
+        $this->assertStringContainsString('href="/blog/'.self::SHORT.'/"', $this->remote('corta.html'));
         $this->assertNull($this->blog->fresh()->pages_stale_at);
 
         $verify = app(BlogVerifier::class);

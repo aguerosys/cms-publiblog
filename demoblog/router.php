@@ -8,10 +8,10 @@
  * El servidor integrado de PHP no lee .htaccess, así que este router emula lo que Publiblog necesita del
  * bloque que gestiona en /blog/.htaccess (en producción lo hace Apache):
  *
- *   /categoria/slug         sirve /categoria/slug.html
- *   /categoria/slug/        redirige (301) a /categoria/slug
+ *   /categoria/slug/        sirve /categoria/slug.html
+ *   /categoria/slug         redirige (301) a /categoria/slug/
  *   RewriteRule ^slug/?$ 000123-slug.html [END]            artículos anteriores a las categorías
- *   RewriteRule ^vieja/url/?$ https://…/blog/nueva [R=301,L]   URL antiguas
+ *   RewriteRule ^vieja/url/?$ https://…/blog/nueva/ [R=301,L]  URL antiguas
  *   AddOutputFilter INCLUDES .html                         cabecera y pie compartidos (<!--#include virtual="/blog/_inc/…" -->)
  */
 
@@ -79,29 +79,31 @@ if (is_file($file)) {
 if (str_starts_with($path, '/blog/') && is_file($root.'/blog/.htaccess')) {
     $rel = substr($path, strlen('/blog/'));
 
-    // Las URL de artículo no llevan barra final.
-    if ($rel !== '' && str_ends_with($rel, '/')) {
-        header('Location: /blog/'.rtrim($rel, '/'), true, 301);
+    $name = rtrim($rel, '/');
+    $query = ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?'.$_SERVER['QUERY_STRING'] : '';
 
-        return true;
-    }
+    // /categoria/slug/ → /categoria/slug.html; sin la barra final, redirige a la dirección con barra.
+    if (preg_match('#^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$#', $name) && is_file($root.'/blog/'.$name.'.html')) {
+        if ($rel === $name) {
+            header('Location: /blog/'.$name.'/'.$query, true, 301);
 
-    // /categoria/slug → /categoria/slug.html
-    if ($rel !== '' && preg_match('#^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$#', $rel) && is_file($root.'/blog/'.$rel.'.html')) {
-        return serveHtml($root, $root.'/blog/'.$rel.'.html');
+            return true;
+        }
+
+        return serveHtml($root, $root.'/blog/'.$name.'.html');
     }
 
     foreach (file($root.'/blog/.htaccess', FILE_IGNORE_NEW_LINES) as $line) {
         $line = trim($line);
 
         // Artículo anterior a las categorías.
-        if (preg_match('#^RewriteRule \^([a-z0-9/-]+)/\?\$ (\S+\.html) \[END\]$#', $line, $r) && $r[1] === $rel && is_file($root.'/blog/'.$r[2])) {
+        if (preg_match('#^RewriteRule \^([a-z0-9/-]+)/\?\$ (\S+\.html) \[END\]$#', $line, $r) && $r[1] === $name && is_file($root.'/blog/'.$r[2])) {
             return serveHtml($root, $root.'/blog/'.$r[2]);
         }
 
         // URL antigua con redirección permanente.
-        if (preg_match('#^RewriteRule \^([a-z0-9/-]+)/\?\$ (\S+) \[R=301,L\]$#', $line, $r) && $r[1] === $rel) {
-            header('Location: '.$r[2].(isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== '' ? '?'.$_SERVER['QUERY_STRING'] : ''), true, 301);
+        if (preg_match('#^RewriteRule \^([a-z0-9/-]+)/\?\$ (\S+) \[R=301,L\]$#', $line, $r) && $r[1] === $name) {
+            header('Location: '.$r[2].$query, true, 301);
 
             return true;
         }

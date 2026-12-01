@@ -127,7 +127,7 @@
                                 <td class="px-4 py-3 font-mono text-xs text-gray-500">{{ $article->public_id }}</td>
                                 <td class="px-4 py-3">
                                     <a href="{{ route('articles.edit', [$blog, $article]) }}" class="font-medium hover:underline">{{ $article->title ?: 'Sin título' }}</a>
-                                    @if($article->slug)<div class="text-xs text-gray-400">/blog/{{ $article->slug }}</div>@endif
+                                    @if($article->slug)<div class="text-xs text-gray-400">/blog/{{ $article->slug }}/</div>@endif
                                 </td>
                                 <td class="px-4 py-3">@include('admin.partials.article-status', ['article' => $article])</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-gray-500">{{ $article->published_at?->setTimezone($blog->timezone)->format('d/m/Y H:i') }}</td>

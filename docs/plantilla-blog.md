@@ -6,7 +6,7 @@ Cada cliente tiene una **plantilla**: dos vistas Blade que reproducen la cabecer
 
 ```
 publiblog/resources/views/blogs/{nombre}/
-├── article.blade.php          un artículo           → /blog/{categoria}/mi-articulo
+├── article.blade.php          un artículo           → /blog/{categoria}/mi-articulo/
 ├── index.blade.php            los listados          → /blog/, /blog/pagina/2/, /blog/{categoria}/, /blog/{categoria}/pagina/2/
 ├── partials/
 │   ├── header.blade.php       cabecera (igual en todas las páginas)
@@ -26,13 +26,13 @@ publiblog/resources/views/blogs/{nombre}/
 
 | Qué | Dirección | Archivo en el servidor |
 |---|---|---|
-| Artículo | `/blog/{categoria-principal}/{slug}` | `{categoria-principal}/{slug}.html` |
+| Artículo | `/blog/{categoria-principal}/{slug}/` | `{categoria-principal}/{slug}.html` |
 | Listado general | `/blog/` y `/blog/pagina/2/` | `index.html`, `pagina/2/index.html` |
 | Listado de una categoría | `/blog/{categoria}/` y `/blog/{categoria}/pagina/2/` | `{categoria}/index.html`, … |
 
 Un artículo puede estar en varias categorías; la **principal** (la primera) forma parte de su URL y las demás solo lo añaden a sus listados, enlazando siempre a la URL de la principal. Los enlaces dentro de la plantilla usan `->url` (completo) y nunca se construyen a mano.
 
-Un blog puede usar el formato **sin categoría** (`/blog/{slug}`, archivo `{slug}.html`). En ese caso la categoría llamada «blog» no llega a la plantilla: `$article->category` puede ser `null`, así que las migas y las tarjetas tienen que aguantarlo.
+Un blog puede usar el formato **sin categoría** (`/blog/{slug}/`, archivo `{slug}.html`). En ese caso la categoría llamada «blog» no llega a la plantilla: `$article->category` puede ser `null`, así que las migas y las tarjetas tienen que aguantarlo.
 
 ## Qué recibe cada vista
 
@@ -131,7 +131,7 @@ No existen `script`, `style`, `iframe`, formularios ni atributos `on*`: no hace 
 - Cargar scripts de terceros que no tenga ya la web del cliente.
 - Depender de variables que no están en las tablas de arriba (el validador las detecta como «sin resolver»).
 - Escribir rutas absolutas con el dominio del cliente **para los enlaces del propio blog**: usa `$blog->base_url`, `$article->url`, `$category->url` o rutas desde la raíz. Los enlaces de la cabecera, el pie y los estilos de la web del cliente se copian tal cual de su web (con su dominio, si lo tienen), y así la plantilla se puede probar en otro dominio antes de salir.
-- Enlazar `blog.css` con una ruta relativa (`href="blog.css"`): en `/blog/{categoria}/{slug}` no resolvería. Usa `@templateAsset`.
+- Enlazar `blog.css` con una ruta relativa (`href="blog.css"`): en `/blog/{categoria}/{slug}/` no resolvería. Usa `@templateAsset`.
 - Escribir JSON-LD a mano: usa `@structuredData`.
 - Meter lógica: bucles sobre el listado, condiciones de «si existe» y poco más.
 

@@ -270,7 +270,7 @@ class WordPressImporter
         if ($options['dry_run']) {
             $this->convertBody($raw, $blog, $notes); // no escribe nada: solo para que la simulación avise de lo que se quitaría
 
-            $report->add($wpId, $title, ImportReport::DRY_RUN, '', $oldUrl, $blog->blogUrl().'/'.($blog->usesFlatUrls() ? '' : $primarySlug.'/').$slug, $notes);
+            $report->add($wpId, $title, ImportReport::DRY_RUN, '', $oldUrl, \App\Services\ArticleLocator::url($blog, ($blog->usesFlatUrls() ? '' : $primarySlug.'/').$slug), $notes);
 
             return;
         }
@@ -332,10 +332,10 @@ class WordPressImporter
             ?? \App\Services\ArticleLocator::fileFromJson($this->storage->readJson($article->blog_id, $article->public_id) ?? [], $blog);
 
         if ($file) {
-            return $blog->blogUrl().'/'.\App\Services\ArticleLocator::publicPath($file, $article->slug);
+            return \App\Services\ArticleLocator::url($blog, \App\Services\ArticleLocator::publicPath($file, $article->slug));
         }
 
-        return $article->slug ? $blog->blogUrl().'/'.$article->slug : '';
+        return $article->slug ? \App\Services\ArticleLocator::url($blog, $article->slug) : '';
     }
 
     /**
@@ -619,7 +619,7 @@ class WordPressImporter
             $key = $this->normalizeUrl($href);
 
             if (isset($this->linkMap[$key])) {
-                return $m[1].$m[2].'/'.config('publiblog.public_prefix').'/'.$this->linkMap[$key].$m[2];
+                return $m[1].$m[2].'/'.config('publiblog.public_prefix').'/'.$this->linkMap[$key].'/'.$m[2];
             }
 
             $host = strtolower((string) parse_url($href, PHP_URL_HOST));

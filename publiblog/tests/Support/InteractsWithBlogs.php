@@ -73,9 +73,9 @@ trait InteractsWithBlogs
             }
 
             // Lee el HTML realmente subido, resolviendo las reglas del .htaccess como haría Apache.
-            $path = trim(parse_url($request->url(), PHP_URL_PATH), '/');
-            $isDir = $path === 'blog' || str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/');
-            $path = preg_replace('#^blog/?#', '', $path);
+            $requested = (string) parse_url($request->url(), PHP_URL_PATH);
+            $slash = str_ends_with($requested, '/');
+            $path = preg_replace('#^blog/?#', '', trim($requested, '/'));
 
             // La carpeta de la sonda de SSI puede responder con un error (como un hosting que no permite «Options»).
             if (str_starts_with($path, '_ssi_probe') && $this->probeStatus !== null) {
@@ -83,13 +83,17 @@ trait InteractsWithBlogs
             }
 
             // Directorio: sirve su index.html.
-            if ($isDir) {
-                $path = ($path === '' ? '' : $path.'/').'index';
+            if ($path === '' || is_dir($this->remoteDir.'/'.$path)) {
+                $index = ltrim($path.'/index.html', '/');
+
+                return $slash && is_file($this->remoteDir.'/'.$index)
+                    ? Http::response($this->serve($index), 200)
+                    : Http::response('not found', $slash ? 404 : 301);
             }
 
-            // Regla genérica: /categoria/slug sirve /categoria/slug.html
-            if ($path !== '' && is_file($this->remoteDir.'/'.$path.'.html')) {
-                return Http::response($this->serve($path.'.html'), 200);
+            // Regla genérica: /categoria/slug/ sirve /categoria/slug.html; sin la barra final, redirige.
+            if (is_file($this->remoteDir.'/'.$path.'.html')) {
+                return $slash ? Http::response($this->serve($path.'.html'), 200) : Http::response('', 301);
             }
 
             // Artículos del formato anterior: una regla por artículo.

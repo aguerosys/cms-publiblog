@@ -120,7 +120,7 @@ class Article extends Model
 
     public function url(): string
     {
-        return $this->blog->blogUrl().'/'.$this->publicPath();
+        return ArticleLocator::url($this->blog, $this->publicPath());
     }
 
     public function statusLabel(): string

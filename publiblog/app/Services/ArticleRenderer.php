@@ -227,9 +227,8 @@ class ArticleRenderer
         }
 
         $primary = $categories[0] ?? null;
-        $url = $blog->blogUrl().'/'.($primary && ! $blog->usesFlatUrls() ? $primary->slug.'/' : '').$slug;
-        $body = $this->sanitizer->sanitize($json['body_html'] ?? '', $blog);
-        $body = $blog->usesFlatUrls() ? $this->flattenLinks($blog, $body) : $body;
+        $url = ArticleLocator::url($blog, ($primary && ! $blog->usesFlatUrls() ? $primary->slug.'/' : '').$slug);
+        $body = $this->currentLinks($blog, $this->sanitizer->sanitize($json['body_html'] ?? '', $blog));
         [$body, $toc] = app(TableOfContents::class)->apply($body); // ids en <h2>/<h3> e índice de los <h2>
         $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
@@ -288,18 +287,19 @@ class ArticleRenderer
     }
 
     /**
-     * Con la URL sin categoría, los enlaces del cuerpo a otros artículos escritos con el formato anterior
-     * (/blog/{categoria}/{slug}) salen apuntando directamente a /blog/{slug}, sin pasar por la redirección.
-     * El contenido guardado no se toca. Solo se cambian los que son de verdad una categoría y un artículo del blog.
+     * Los enlaces del cuerpo a otros artículos del blog salen apuntando directamente a su dirección, sin pasar por
+     * una redirección: con la barra final y, si la URL no lleva la categoría, sin el /{categoria} del formato
+     * anterior. El contenido guardado no se toca. Solo se cambian los que son de verdad un artículo del blog (y,
+     * con dos tramos, de una categoría suya).
      */
-    private function flattenLinks(Blog $blog, string $html): string
+    private function currentLinks(Blog $blog, string $html): string
     {
         if (! $blog->exists) {
             return $html;
         }
 
         $prefix = '/'.trim((string) config('publiblog.public_prefix'), '/');
-        $pattern = '#(\shref="(?:'.preg_quote($blog->blogUrl(), '#').'|'.preg_quote($prefix, '#').'))/([a-z0-9-]+)/([a-z0-9-]+)/?(?=["?\#])#';
+        $pattern = '#(\shref="(?:'.preg_quote($blog->blogUrl(), '#').'|'.preg_quote($prefix, '#').'))/(?:([a-z0-9-]+)/)?([a-z0-9-]+)/?(?=["?\#])#';
 
         if (! preg_match_all($pattern, $html, $links)) {
             return $html;
@@ -308,11 +308,15 @@ class ArticleRenderer
         $categories = $this->categoryNames($blog);
         $articles = Article::where('blog_id', $blog->id)->whereIn('slug', array_unique($links[3]))->pluck('slug')->flip();
 
-        return preg_replace_callback(
-            $pattern,
-            fn (array $m) => isset($categories[$m[2]]) && $articles->has($m[3]) ? $m[1].'/'.$m[3] : $m[0],
-            $html
-        ) ?? $html;
+        return preg_replace_callback($pattern, function (array $m) use ($blog, $categories, $articles) {
+            [$link, $start, $category, $slug] = $m;
+
+            if (! $articles->has($slug) || ($category !== '' && ! isset($categories[$category]))) {
+                return $link;
+            }
+
+            return $start.'/'.($category !== '' && ! $blog->usesFlatUrls() ? $category.'/' : '').$slug.'/';
+        }, $html) ?? $html;
     }
 
     /** Los datos del blog que ve la plantilla (contrato: name, domain, base_url, locale). */

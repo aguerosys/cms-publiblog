@@ -7,7 +7,7 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 - [ ] Dominio y URL base de la web (`https://cliente.com`, sin `/blog`).
 - [ ] Estructura de URL que tenía el blog anterior, si se migra (barra final, prefijos, si llevaba la categoría) y cuántos artículos tiene.
 - [ ] Categorías del blog (nombre de cada una; el nombre de la carpeta se deriva de él y no se puede cambiar después) (no hay categoría por defecto: la elige quien edita cada artículo; opcionalmente una «de reserva» para importar entradas sin categoría).
-- [ ] **Formato de URL** (campo del blog): `https://cliente.com/blog/{categoria}/{articulo}` (por defecto) o `https://cliente.com/blog/{articulo}`. Para conservar las direcciones de un WordPress `/blog/mi-articulo/`, el segundo, elegido antes de importar. Los ejemplos de esta guía usan el primero.
+- [ ] **Formato de URL** (campo del blog): `https://cliente.com/blog/{categoria}/{articulo}/` (por defecto) o `https://cliente.com/blog/{articulo}/`. Las direcciones de los artículos terminan siempre en «/». Para conservar las direcciones de un WordPress `/blog/mi-articulo/`, el segundo, elegido antes de importar. Los ejemplos de esta guía usan el primero.
 - [ ] Acceso al hosting: panel (Plesk/cPanel) y SFTP.
 - [ ] ¿Hay Cloudflare delante de la web? (ver §1.5)
 - [ ] Nombre de la plantilla (`cliente`) y el HTML de una página interior de la web.
@@ -73,7 +73,7 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 ## 5. Primera publicación de prueba
 
 1. En el blog, **Nuevo artículo** con título largo, una imagen, una lista y una tabla, en dos categorías (marcando la principal). **Publicar**.
-2. Abrir la URL pública (`https://cliente.com/blog/{categoria}/titulo`) en escritorio y en móvil. Comprobar que `https://cliente.com/blog/{categoria}/titulo/` (con barra) redirige a la anterior.
+2. Abrir la URL pública (`https://cliente.com/blog/{categoria}/titulo/`) en escritorio y en móvil. Comprobar que `https://cliente.com/blog/{categoria}/titulo` (sin barra) redirige a la anterior.
 3. Abrir `https://cliente.com/blog/` (listado), el listado de cada categoría (`https://cliente.com/blog/{categoria}/`) y `https://cliente.com/blog/sitemap.xml`.
 4. Comprobar que cabecera y pie son los de la web real.
 5. **Comprobar el servidor** (en la ficha del blog): debe decir «todo coincide».
@@ -126,7 +126,7 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 
 Nada se rompe al actualizar el CMS: los artículos antiguos (`000123-slug.html` en la raíz de `/blog/`, con su regla propia en el `.htaccess`) siguen sirviéndose igual y aparecen en el listado. El `.htaccess` pasa al formato nuevo (reglas genéricas + las de esos artículos antiguos) la primera vez que se publica o se regenera algo.
 
-- Un artículo antiguo se traslada a `/blog/{categoria}/{slug}` cuando se **vuelve a publicar** (hay que elegirle categoría: sin ella no se puede publicar de nuevo; hasta entonces el artículo antiguo sigue sirviéndose igual). Su dirección anterior redirige sola con un 301 a la nueva.
+- Un artículo antiguo se traslada a `/blog/{categoria}/{slug}/` cuando se **vuelve a publicar** (hay que elegirle categoría: sin ella no se puede publicar de nuevo; hasta entonces el artículo antiguo sigue sirviéndose igual). Su dirección anterior redirige sola con un 301 a la nueva.
 - Una categoría nueva no puede llamarse igual que la dirección de un artículo antiguo (`/blog/cocina`): el panel lo avisa hasta que ese artículo se haya republicado con categoría.
 - «Comprobar el servidor» marcará «Falta su regla en el .htaccess» hasta que el bloque nuevo se escriba: basta con pulsar *Regenerar blog* (o «Corregir diferencias»).
 
@@ -142,7 +142,7 @@ Nada se rompe al actualizar el CMS: los artículos antiguos (`000123-slug.html` 
 - [ ] Usuario SFTP/FTPS confinado y probado; `/blog/` sin PHP. Si es FTPS, extensión `ftp` activa en el CMS y puertos pasivos abiertos.
 - [ ] Blog «Conectado», huella (o certificado) confirmada y comparada con el administrador del hosting.
 - [ ] Plantilla validada; artículo de prueba idéntico en diseño al resto de la web (escritorio y móvil).
-- [ ] `/blog/`, `/blog/sitemap.xml`, el listado de una categoría y un artículo responden 200; una URL con barra final redirige a la de sin barra.
+- [ ] `/blog/`, `/blog/sitemap.xml`, el listado de una categoría y un artículo responden 200; una URL de artículo sin barra final redirige a la de con barra.
 - [ ] Categorías creadas y artículo de prueba con categoría principal y secundaria.
 - [ ] «Comprobar el servidor» en verde.
 - [ ] Usuarios del cliente creados, solo con su blog.

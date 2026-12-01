@@ -186,12 +186,12 @@ class CategoriesTest extends TestCase
         $article = $this->article('Mi artículo', 1, [$reformas, $cocina]);
 
         $this->assertSame('reformas/mi-articulo.html', $article->remote_path);
-        $this->assertSame('https://cliente-a.com/blog/reformas/mi-articulo', $article->url());
+        $this->assertSame('https://cliente-a.com/blog/reformas/mi-articulo/', $article->url());
         $this->assertFileExists($this->remoteDir.'/reformas/mi-articulo.html');
         $this->assertFileDoesNotExist($this->remoteDir.'/cocina/mi-articulo.html'); // sin copias
 
         $html = $this->remote('reformas/mi-articulo.html');
-        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/reformas/mi-articulo">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/reformas/mi-articulo/">', $html);
         $this->assertStringContainsString('href="https://cliente-a.com/blog/cocina/"', $html); // también enlaza a la secundaria
     }
 
@@ -210,7 +210,7 @@ class CategoriesTest extends TestCase
         $cocinaPage = $this->remote('cocina/index.html');
         $this->assertStringContainsString('Solo cocina', $cocinaPage);
         $this->assertStringContainsString('Las dos', $cocinaPage);
-        $this->assertStringContainsString('href="https://cliente-a.com/blog/reformas/las-dos"', $cocinaPage); // su URL canónica, no una copia
+        $this->assertStringContainsString('href="https://cliente-a.com/blog/reformas/las-dos/"', $cocinaPage); // su URL canónica, no una copia
         $this->assertStringContainsString('<link rel="canonical" href="https://cliente-a.com/blog/cocina/">', $cocinaPage);
         $this->assertStringContainsString('<h1 class="list-title">Cocina</h1>', $cocinaPage);
 
@@ -295,7 +295,7 @@ class CategoriesTest extends TestCase
         $this->article('Receta', 1, [$cocina]);
 
         $sitemap = $this->remote('sitemap.xml');
-        $this->assertStringContainsString('<loc>https://cliente-a.com/blog/cocina/receta</loc>', $sitemap);
+        $this->assertStringContainsString('<loc>https://cliente-a.com/blog/cocina/receta/</loc>', $sitemap);
         $this->assertStringContainsString('<loc>https://cliente-a.com/blog/cocina/</loc>', $sitemap);
     }
 
@@ -318,13 +318,13 @@ class CategoriesTest extends TestCase
         $this->assertSame(['cocina/mueve'], $article->redirects);
 
         $this->assertStringContainsString(
-            'RewriteRule ^cocina/mueve/?$ https://cliente-a.com/blog/reformas/mueve [R=301,L]',
+            'RewriteRule ^cocina/mueve/?$ https://cliente-a.com/blog/reformas/mueve/ [R=301,L]',
             $this->htaccess()
         );
 
         // Sigue en las dos categorías; la URL de la tarjeta es la nueva.
-        $this->assertStringContainsString('href="https://cliente-a.com/blog/reformas/mueve"', $this->remote('cocina/index.html'));
-        $this->assertStringNotContainsString('/blog/cocina/mueve"', $this->remote('index.html'));
+        $this->assertStringContainsString('href="https://cliente-a.com/blog/reformas/mueve/"', $this->remote('cocina/index.html'));
+        $this->assertStringNotContainsString('/blog/cocina/mueve/"', $this->remote('index.html'));
         $this->assertStringContainsString('/blog/reformas/mueve', $this->remote('sitemap.xml'));
         $this->assertStringNotContainsString('/blog/cocina/mueve', $this->remote('sitemap.xml'));
     }
@@ -357,7 +357,7 @@ class CategoriesTest extends TestCase
         $this->assertSame('cocina/vuelve.html', $article->remote_path);
         $this->assertSame(['reformas/vuelve'], $article->redirects); // no se redirige a sí misma
         $this->assertStringNotContainsString('^cocina/vuelve/?$', $this->htaccess());
-        $this->assertStringContainsString('RewriteRule ^reformas/vuelve/?$ https://cliente-a.com/blog/cocina/vuelve [R=301,L]', $this->htaccess());
+        $this->assertStringContainsString('RewriteRule ^reformas/vuelve/?$ https://cliente-a.com/blog/cocina/vuelve/ [R=301,L]', $this->htaccess());
     }
 
     public function test_a_failed_move_keeps_the_previous_location_and_retry_completes_it(): void
@@ -452,14 +452,14 @@ class CategoriesTest extends TestCase
         $article = $this->makeLegacy($this->article('Antiguo', 1));
 
         $this->assertStringContainsString('RewriteRule ^antiguo/?$ '.$article->remote_path.' [END]', $this->htaccess());
-        $this->assertSame('https://cliente-a.com/blog/antiguo', $article->url());
+        $this->assertSame('https://cliente-a.com/blog/antiguo/', $article->url());
 
         // Publicar OTRO artículo reescribe el bloque: la regla del antiguo se conserva y su listado también.
         $new = $this->article('Nuevo', 2);
         $this->assertSame('ok', $new->lastDeployment->status, (string) $new->lastDeployment->error_message);
         $this->assertStringContainsString('^antiguo/?$', $this->htaccess());
-        $this->assertStringContainsString('href="https://cliente-a.com/blog/antiguo"', $this->remote('index.html'));
-        $this->assertStringContainsString('/blog/antiguo</loc>', $this->remote('sitemap.xml'));
+        $this->assertStringContainsString('href="https://cliente-a.com/blog/antiguo/"', $this->remote('index.html'));
+        $this->assertStringContainsString('/blog/antiguo/</loc>', $this->remote('sitemap.xml'));
     }
 
     public function test_republishing_a_legacy_article_moves_it_into_its_category_and_redirects_the_old_url(): void
@@ -482,7 +482,7 @@ class CategoriesTest extends TestCase
         $this->assertSame('general/antiguo.html', $article->remote_path);
         $this->assertFileDoesNotExist($this->remoteDir.'/'.$legacyFile);
         $this->assertSame(['antiguo'], $article->redirects);
-        $this->assertStringContainsString('RewriteRule ^antiguo/?$ https://cliente-a.com/blog/general/antiguo [R=301,L]', $this->htaccess());
+        $this->assertStringContainsString('RewriteRule ^antiguo/?$ https://cliente-a.com/blog/general/antiguo/ [R=301,L]', $this->htaccess());
         $this->assertStringNotContainsString(' '.$legacyFile.' [END]', $this->htaccess());
     }
 
@@ -529,7 +529,7 @@ class CategoriesTest extends TestCase
         $this->assertSame('ok', $d->status, (string) $d->error_message);
         $this->assertSame('reformas/cambia.html', $article->fresh()->remote_path);
         $this->assertFileDoesNotExist($this->remoteDir.'/cocina/cambia.html');
-        $this->assertStringContainsString('RewriteRule ^cocina/cambia/?$ https://cliente-a.com/blog/reformas/cambia [R=301,L]', $this->htaccess());
+        $this->assertStringContainsString('RewriteRule ^cocina/cambia/?$ https://cliente-a.com/blog/reformas/cambia/ [R=301,L]', $this->htaccess());
     }
 
     // ───────── .htaccess ─────────
@@ -545,7 +545,7 @@ class CategoriesTest extends TestCase
         $this->assertSame(3, substr_count($block, 'RewriteRule '));
         $this->assertStringNotContainsString('articulo-1', $block);
         $this->assertStringContainsString('RewriteCond %{REQUEST_FILENAME} -f [OR]', $block);
-        $this->assertStringContainsString('RewriteRule ^(.+)/$ https://cliente-a.com/blog/$1 [R=301,L]', $block);
+        $this->assertStringContainsString('RewriteRule ^(.*[^/])$ https://cliente-a.com/blog/$1/ [R=301,L]', $block);
     }
 
     public function test_publishing_a_second_article_does_not_rewrite_the_htaccess(): void
@@ -570,7 +570,7 @@ class CategoriesTest extends TestCase
         $this->blog->update(['base_url' => 'https://cliente-a.com/inyecta"; evil']);
         $block = app(HtaccessManager::class)->buildBlock($this->blog->fresh());
 
-        $this->assertStringContainsString('RewriteRule ^viejo/redirige/?$ /blog/general/redirige [R=301,L]', $block);
+        $this->assertStringContainsString('RewriteRule ^viejo/redirige/?$ /blog/general/redirige/ [R=301,L]', $block);
         $this->assertStringNotContainsString('evil', $block);
     }
 
@@ -815,7 +815,7 @@ class CategoriesTest extends TestCase
 
         $json = app(ArticleStorage::class)->readJson($this->blog->id, $article->public_id);
         $this->assertSame(['reformas', 'cocina'], array_column($json['categories'], 'slug'));
-        $this->assertSame('https://cliente-a.com/blog/reformas/con-categorias', $json['seo']['canonical']);
+        $this->assertSame('https://cliente-a.com/blog/reformas/con-categorias/', $json['seo']['canonical']);
     }
 
     public function test_categories_of_another_blog_are_rejected(): void

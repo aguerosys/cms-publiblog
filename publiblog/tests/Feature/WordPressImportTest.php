@@ -517,7 +517,7 @@ XML);
         $report = $this->import();
 
         $body = $this->articleJson(Article::where('source_ref', 'wp:1')->first())['body_html'];
-        $this->assertStringContainsString('href="/blog/general/segundo"', $body);
+        $this->assertStringContainsString('href="/blog/general/segundo/"', $body);
         $this->assertStringContainsString('href="https://otra-web.com/x"', $body);
         $this->assertStringContainsString('1 enlace(s) internos', $report->rows[0]['notes']);
     }
@@ -563,11 +563,11 @@ XML);
         $this->assertSame(Article::STATUS_DRAFT, Article::where('source_ref', 'wp:3')->first()->status);
 
         $htaccess = file_get_contents($this->remoteDir.'/.htaccess');
-        $this->assertStringContainsString('RewriteRule ^(.+)$ $1.html [END]', $htaccess); // sin una regla por artículo
+        $this->assertStringContainsString('RewriteRule ^(.+)/$ $1.html [END]', $htaccess); // sin una regla por artículo
         $this->assertStringNotContainsString('borrador', $htaccess);
 
         $sitemap = file_get_contents($this->remoteDir.'/sitemap.xml');
-        $this->assertStringContainsString('https://dialogf.com/blog/general/uno', $sitemap);
+        $this->assertStringContainsString('https://dialogf.com/blog/general/uno/', $sitemap);
         $this->assertStringNotContainsString('borrador', $sitemap);
         $this->assertStringContainsString('Dos', file_get_contents($this->remoteDir.'/index.html'));
 
@@ -627,7 +627,7 @@ XML);
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertStringContainsString('id_wordpress;titulo;estado;id_publiblog;url_anterior;url_nueva;avisos', $csv);
         $this->assertStringContainsString('"Con; punto y coma"', $csv);
-        $this->assertStringContainsString('https://old.dialogf.com/uno/;https://dialogf.com/blog/general/uno', $csv);
+        $this->assertStringContainsString('https://old.dialogf.com/uno/;https://dialogf.com/blog/general/uno/', $csv);
     }
 
     public function test_command_imports_publishes_and_writes_the_report(): void

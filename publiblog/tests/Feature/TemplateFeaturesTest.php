@@ -331,7 +331,7 @@ class TemplateFeaturesTest extends TestCase
 
         $this->assertSame('https://schema.org', $ld['@context']);
         $this->assertSame('Mi artículo', $graph['BlogPosting']['headline']);
-        $this->assertSame('https://cliente-a.com/blog/general/mi-articulo', $graph['BlogPosting']['url']);
+        $this->assertSame('https://cliente-a.com/blog/general/mi-articulo/', $graph['BlogPosting']['url']);
         $this->assertStringStartsWith('2026-11-03T09:00:00', $graph['BlogPosting']['datePublished']);
         $this->assertSame('General', $graph['BlogPosting']['articleSection']);
 
