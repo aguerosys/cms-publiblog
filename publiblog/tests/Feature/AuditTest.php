@@ -110,7 +110,7 @@ class AuditTest extends TestCase
 
         $this->assertSame('error', $deployment->status);
         $this->assertSame('permission', $deployment->error_code);
-        $this->assertSame(2, $deployment->files_count);
+        $this->assertSame(3, $deployment->files_count);
     }
 
     public function test_retry_after_a_failed_delete_deletes_again_instead_of_republishing(): void

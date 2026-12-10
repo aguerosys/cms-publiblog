@@ -24,6 +24,7 @@ class Article extends Model
     public const REMOTE_LABELS = [
         'modified' => 'Distinto del publicado',
         'missing' => 'Falta en el servidor',
+        'no_markdown' => 'Falta su versión Markdown',
         'missing_media' => 'Faltan imágenes',
         'no_rule' => 'Falta su regla en el .htaccess',
     ];

@@ -371,6 +371,7 @@ class BulkArticles
     {
         if ($article->remote_path !== null) {
             $record->files_count += RemoteWriter::remove($fs, $article->remote_path) ? 1 : 0;
+            $record->files_count += RemoteWriter::remove($fs, ArticleLocator::markdownFile($article->remote_path)) ? 1 : 0;
 
             // Si al volver a publicarlo cambia de categoría, la URL que tenía redirige a la nueva.
             // Mientras sea borrador no se escribe ninguna regla.
@@ -392,6 +393,7 @@ class BulkArticles
     {
         if ($article->remote_path !== null) {
             $record->files_count += RemoteWriter::remove($fs, $article->remote_path) ? 1 : 0;
+            $record->files_count += RemoteWriter::remove($fs, ArticleLocator::markdownFile($article->remote_path)) ? 1 : 0;
         }
 
         $this->articles->clearLive($article);

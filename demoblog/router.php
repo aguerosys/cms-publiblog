@@ -13,6 +13,7 @@
  *   RewriteRule ^slug/?$ 000123-slug.html [END]            artículos anteriores a las categorías
  *   RewriteRule ^vieja/url/?$ https://…/blog/nueva/ [R=301,L]  URL antiguas
  *   AddOutputFilter INCLUDES .html                         cabecera y pie compartidos (<!--#include virtual="/blog/_inc/…" -->)
+ *   AddType text/markdown .md                              /categoria/slug.md, la versión en Markdown del artículo
  */
 
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
@@ -71,6 +72,14 @@ if (is_file($file)) {
     // Las páginas del blog pasan por el filtro de inclusiones; lo demás lo sirve el servidor integrado.
     if (str_starts_with($path, '/blog/') && str_ends_with($file, '.html')) {
         return serveHtml($root, $file);
+    }
+
+    // AddType text/markdown .md + AddCharset UTF-8 .md
+    if (str_starts_with($path, '/blog/') && str_ends_with($file, '.md')) {
+        header('Content-Type: text/markdown; charset=UTF-8');
+        readfile($file);
+
+        return true;
     }
 
     return false;

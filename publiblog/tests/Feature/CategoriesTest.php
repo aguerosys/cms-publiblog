@@ -558,7 +558,7 @@ class CategoriesTest extends TestCase
         $second = $this->article('Segundo', 2);
 
         $this->assertSame($content, $this->htaccess());
-        $this->assertSame(4, $second->lastDeployment->files_count); // html + index + general/index + sitemap
+        $this->assertSame(6, $second->lastDeployment->files_count); // html + md + index + general/index + llms.txt + sitemap
         $this->assertSame($mtime, filemtime($this->remoteDir.'/.htaccess'));
     }
 

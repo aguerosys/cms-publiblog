@@ -13,6 +13,8 @@ Hay que elegirlo **antes de importar**. Si se cambia después, se pulsa **«Rege
 
 Las direcciones de los artículos terminan siempre en «/»; pedidas sin ella, redirigen con un 301. En un blog publicado antes del 30/11/2026 (direcciones sin barra) hay que pulsar **«Regenerar blog»** una vez: actualiza páginas, listados, sitemap y `.htaccess`.
 
+Cada artículo se publica también en Markdown (`/blog/mi-articulo.md`) y el blog tiene un índice `/blog/llms.txt`; en un blog publicado antes del 10/12/2026 se crean al pulsar **«Regenerar blog»**.
+
 Las direcciones largas se conservan (hasta 200 caracteres, el máximo de WordPress). En un blog importado antes del 30/11/2026, las de más de 80 quedaron recortadas y su URL antigua da 404; se recuperan, con un 301 desde la recortada, así:
 
 ```

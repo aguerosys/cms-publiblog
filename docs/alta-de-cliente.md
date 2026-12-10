@@ -143,6 +143,7 @@ Nada se rompe al actualizar el CMS: los artículos antiguos (`000123-slug.html` 
 - [ ] Blog «Conectado», huella (o certificado) confirmada y comparada con el administrador del hosting.
 - [ ] Plantilla validada; artículo de prueba idéntico en diseño al resto de la web (escritorio y móvil).
 - [ ] `/blog/`, `/blog/sitemap.xml`, el listado de una categoría y un artículo responden 200; una URL de artículo sin barra final redirige a la de con barra.
+- [ ] `/blog/{categoria}/{articulo}.md` y `/blog/llms.txt` responden 200 como texto (no se descargan). Opcional: enlazar o copiar `llms.txt` en la raíz del dominio de la web del cliente.
 - [ ] Categorías creadas y artículo de prueba con categoría principal y secundaria.
 - [ ] «Comprobar el servidor» en verde.
 - [ ] Usuarios del cliente creados, solo con su blog.

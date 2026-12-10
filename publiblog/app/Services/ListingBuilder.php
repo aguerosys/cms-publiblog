@@ -18,6 +18,7 @@ use League\Flysystem\FilesystemOperator;
  *   pagina/{n}/index.html               /blog/pagina/n/
  *   {categoria}/index.html              /blog/{categoria}/          artículos de esa categoría
  *   {categoria}/pagina/{n}/index.html   /blog/{categoria}/pagina/n/
+ *   llms.txt                            /blog/llms.txt              índice de los artículos en Markdown
  *   sitemap.xml                         urlset, o índice si pasa del límite (500 URLs)
  *   sitemap-{n}.xml                     partes de artículos (solo cuando hay que partir)
  *   sitemap-categorias[-{n}].xml        partes de categorías (solo cuando hay que partir)
@@ -34,6 +35,7 @@ class ListingBuilder
     public function __construct(
         private ArticleRenderer $renderer,
         private ArticleStorage $storage,
+        private MarkdownExporter $markdown,
     ) {
     }
 
@@ -104,6 +106,8 @@ class ListingBuilder
             $files += $this->pages($blog, collect($buckets[$entry->slug]), $objects[$entry->slug], $menu, $objects);
         }
 
+        $files['llms.txt'] = $this->markdown->llms($blog, $this->llmsItems($blog, $articles, $objects));
+
         // Cabecera y pie compartidos (solo en modo SSI): se suben con los demás archivos y desaparecen si se desactiva.
         $files += app(SitePartials::class)->files($blog, $this->renderer->blogData($blog));
 
@@ -145,6 +149,36 @@ class ListingBuilder
         }
 
         return $files;
+    }
+
+    /**
+     * Una línea por artículo para el índice llms.txt: título, extracto, la dirección de su .md y su categoría
+     * principal (la que es el propio blog no cuenta).
+     *
+     * @param  Collection<int,Article>  $articles ya ordenados de más nuevo a más antiguo
+     * @param  array<string,object>  $objects
+     * @return list<array{title:string,url:string,excerpt:string,category:?string}>
+     */
+    private function llmsItems(Blog $blog, Collection $articles, array $objects): array
+    {
+        $items = [];
+
+        foreach ($articles as $article) {
+            $summary = $this->summary($blog, $article);
+
+            if (! $summary) {
+                continue;
+            }
+
+            $items[] = [
+                'title' => (string) ($summary['title'] ?? ''),
+                'url' => ArticleLocator::markdownUrl($blog, $article->remote_path),
+                'excerpt' => (string) ($summary['excerpt'] ?? ''),
+                'category' => isset($summary['categories'][0]) ? ($objects[$summary['categories'][0]]->name ?? null) : null,
+            ];
+        }
+
+        return $items;
     }
 
     /**

@@ -12,7 +12,8 @@ use App\Models\Blog;
  *
  * El archivo se guarda en articles.remote_path. La URL va sin extensión y termina en «/» (la sirve una única
  * regla del .htaccess; sin la barra, redirige con un 301). La «ruta pública» (publicPath, redirecciones) es la
- * misma dirección sin las barras de los extremos.
+ * misma dirección sin las barras de los extremos. Junto a cada .html va su versión en Markdown (`slug.md`),
+ * que es un archivo más: el servidor lo sirve tal cual.
  *
  * Los artículos anteriores a las categorías están en la raíz como `000123-slug.html` y su URL es
  * `/blog/slug/`; siguen funcionando hasta que se republican (ver HtaccessManager).
@@ -36,6 +37,18 @@ class ArticleLocator
         $path = trim($path, '/');
 
         return $blog->blogUrl().'/'.($path !== '' ? $path.'/' : '');
+    }
+
+    /** Versión en Markdown de un artículo: el mismo archivo con extensión .md, junto al .html (`cocina/mi-articulo.md`). */
+    public static function markdownFile(string $file): string
+    {
+        return preg_replace('/\.html$/', '.md', $file);
+    }
+
+    /** Dirección pública del .md de un archivo ya conocido: https://dominio.com/blog/cocina/mi-articulo.md */
+    public static function markdownUrl(Blog $blog, string $file): string
+    {
+        return $blog->blogUrl().'/'.self::markdownFile($file);
     }
 
     /**

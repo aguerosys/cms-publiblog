@@ -20,11 +20,11 @@ use Throwable;
  * del hosting, imágenes que faltan y reglas del .htaccess perdidas.
  *
  * Solo LEE: no necesita el bloqueo del blog ni cambia nada en el servidor. El resultado queda en
- * `articles.remote_state` (ok | modified | missing | missing_media | no_rule).
+ * `articles.remote_state` (ok | modified | missing | no_markdown | missing_media | no_rule).
  */
 class BlogVerifier
 {
-    public const PROBLEMS = ['modified', 'missing', 'missing_media', 'no_rule'];
+    public const PROBLEMS = ['modified', 'missing', 'no_markdown', 'missing_media', 'no_rule'];
 
     private const CONNECTION_CODES = [
         PublishException::AUTH, PublishException::HOSTKEY, PublishException::BLOCKED,
@@ -150,6 +150,10 @@ class BlogVerifier
 
         if ($article->published_hash && $this->renderer->hash($fs->read($file)) !== $article->published_hash) {
             return 'modified';
+        }
+
+        if (! $fs->fileExists(ArticleLocator::markdownFile($file))) {
+            return 'no_markdown';
         }
 
         if (! $this->rulesPresent($blog, $article, $block)) {

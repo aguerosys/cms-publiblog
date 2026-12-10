@@ -38,7 +38,24 @@ class ArticleRenderer
             '__ld' => app(StructuredData::class)->article($blog, $data['article'], $data['seo']),
         ])->render();
 
-        return $this->withGeneratedComment($html);
+        return $this->withGeneratedComment($this->withMarkdownAlternate($html, $blog, $json));
+    }
+
+    /**
+     * Enlaza la versión en Markdown desde el <head>: <link rel="alternate" type="text/markdown">. Lo añade el CMS,
+     * no la plantilla, para que ninguna plantilla (propia o futura) tenga que acordarse de ello.
+     */
+    private function withMarkdownAlternate(string $html, Blog $blog, array $json): string
+    {
+        $file = ArticleLocator::fileFromJson($json, $blog);
+
+        if ($file === null || stripos($html, '</head>') === false || str_contains($html, 'type="text/markdown"')) {
+            return $html;
+        }
+
+        $tag = '<link rel="alternate" type="text/markdown" href="'.e(ArticleLocator::markdownUrl($blog, $file)).'">';
+
+        return preg_replace_callback('#</head>#i', fn () => $tag."\n</head>", $html, 1) ?? $html;
     }
 
     /**

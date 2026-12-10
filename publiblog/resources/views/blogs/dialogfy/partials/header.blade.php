@@ -53,7 +53,7 @@
 
 <header class="cabecera esta-fija">
   <div class="contenedor cabecera__interior">
-    <a class="cabecera__logo" href="https://dialogfy.com/index.html" aria-label="Dialogfy, inicio">
+    <a class="cabecera__logo" href="https://dialogfy.com/" aria-label="Dialogfy, inicio">
       <img src="https://dialogfy.com/assets/dialogfy-color.png" alt="Dialogfy" width="184" height="42" fetchpriority="high" />
     </a>
 
@@ -66,7 +66,7 @@
 
     <nav class="menu" id="menu-principal" aria-label="Navegación principal">
       <div class="menu__grupo">
-        <a class="menu__enlace" href="https://dialogfy.com/index.html#servicios" aria-expanded="false" aria-controls="submenu-servicios"><svg class="menu__icono" aria-hidden="true" focusable="false"><use href="#i-cuadricula"/></svg>Servicios<svg class="menu__flecha" aria-hidden="true" focusable="false"><use href="#i-desplegar"/></svg></a>
+        <a class="menu__enlace" href="https://dialogfy.com/#servicios" aria-expanded="false" aria-controls="submenu-servicios"><svg class="menu__icono" aria-hidden="true" focusable="false"><use href="#i-cuadricula"/></svg>Servicios<svg class="menu__flecha" aria-hidden="true" focusable="false"><use href="#i-desplegar"/></svg></a>
         <div class="submenu" id="submenu-servicios">
           <a class="submenu__enlace" href="https://dialogfy.com/whatsapp-multiagente.html"><svg aria-hidden="true" focusable="false"><use href="#i-chat"/></svg>WhatsApp Multiagente</a>
           <a class="submenu__enlace" href="https://dialogfy.com/agente-ia-llamadas.html"><svg aria-hidden="true" focusable="false"><use href="#i-llamada-entrante"/></svg>Agente de IA para llamadas</a>
@@ -75,7 +75,7 @@
           <a class="submenu__enlace" href="https://dialogfy.com/extension-whatsapp.html"><svg aria-hidden="true" focusable="false"><use href="#i-cuadricula"/></svg>Extensión WhatsApp</a>
         </div>
       </div>
-      <a class="menu__enlace" href="https://dialogfy.com/index.html#sectores"><svg class="menu__icono" aria-hidden="true" focusable="false"><use href="#i-tienda"/></svg>Sectores</a>
+      <a class="menu__enlace" href="https://dialogfy.com/#sectores"><svg class="menu__icono" aria-hidden="true" focusable="false"><use href="#i-tienda"/></svg>Sectores</a>
       <a class="menu__enlace" href="https://dialogfy.com/blog/" aria-current="page"><svg class="menu__icono" aria-hidden="true" focusable="false"><use href="#i-documento"/></svg>Blog</a>
       <a class="menu__enlace" href="https://dialogfy.com/contacto.html"><svg class="menu__icono" aria-hidden="true" focusable="false"><use href="#i-sobre"/></svg>Contacto</a>
       <a class="btn btn--primario btn--compacto" href="https://dialogfy.com/solicitar-demo/">Reservar demo<svg aria-hidden="true" focusable="false"><use href="#i-flecha"/></svg></a>

@@ -27,8 +27,12 @@ publiblog/resources/views/blogs/{nombre}/
 | Qué | Dirección | Archivo en el servidor |
 |---|---|---|
 | Artículo | `/blog/{categoria-principal}/{slug}/` | `{categoria-principal}/{slug}.html` |
+| Versión en Markdown | `/blog/{categoria-principal}/{slug}.md` | `{categoria-principal}/{slug}.md` |
 | Listado general | `/blog/` y `/blog/pagina/2/` | `index.html`, `pagina/2/index.html` |
+| Índice para IA | `/blog/llms.txt` | `llms.txt` |
 | Listado de una categoría | `/blog/{categoria}/` y `/blog/{categoria}/pagina/2/` | `{categoria}/index.html`, … |
+
+Cada artículo se publica también en Markdown (`{slug}.md`, junto a su `.html`) y el CMS añade al `<head>` el `<link rel="alternate" type="text/markdown">`: **la plantilla no tiene que hacer nada**.
 
 Un artículo puede estar en varias categorías; la **principal** (la primera) forma parte de su URL y las demás solo lo añaden a sus listados, enlazando siempre a la URL de la principal. Los enlaces dentro de la plantilla usan `->url` (completo) y nunca se construyen a mano.
 

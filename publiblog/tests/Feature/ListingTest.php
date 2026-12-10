@@ -152,7 +152,7 @@ class ListingTest extends TestCase
         $this->assertFileDoesNotExist($this->remoteDir.'/sitemap-1.xml');
     }
 
-    public function test_republishing_an_unchanged_article_uploads_only_its_html(): void
+    public function test_republishing_an_unchanged_article_uploads_only_its_html_and_markdown(): void
     {
         $article = $this->publishArticle('Estable', 1);
         $this->publishArticle('Otro', 2);
@@ -161,7 +161,7 @@ class ListingTest extends TestCase
         $deployment = $article->fresh()->lastDeployment;
 
         $this->assertSame('ok', $deployment->status);
-        $this->assertSame(1, $deployment->files_count); // solo el HTML del artículo
+        $this->assertSame(2, $deployment->files_count); // solo el HTML del artículo y su .md
     }
 
     public function test_publishing_a_new_article_only_uploads_what_changed(): void
@@ -173,8 +173,8 @@ class ListingTest extends TestCase
 
         $second = $this->publishArticle('Segundo', 2);
 
-        // HTML + index.html + general/index.html + sitemap.xml (no hay más páginas)
-        $this->assertSame(4, $second->lastDeployment->files_count); // el .htaccess ya no cambia en cada publicación
+        // HTML + .md + index.html + general/index.html + llms.txt + sitemap.xml (no hay más páginas)
+        $this->assertSame(6, $second->lastDeployment->files_count); // el .htaccess ya no cambia en cada publicación
         $this->assertNotSame($before, $this->remote('index.html'));
         $this->assertFileDoesNotExist($this->remoteDir.'/pagina/2/index.html');
         $this->assertCount(2, $mtimes());
@@ -224,7 +224,7 @@ class ListingTest extends TestCase
 
         $built = app(ListingBuilder::class)->build($this->blog->fresh());
 
-        $this->assertSame(['index.html', 'general/index.html', 'sitemap.xml'], array_keys($built));
+        $this->assertSame(['index.html', 'general/index.html', 'llms.txt', 'sitemap.xml'], array_keys($built));
         $this->assertSame($built['sitemap.xml'], $this->remote('sitemap.xml'));
         $this->assertFileExists(\Storage::disk('blogs')->path("{$this->blog->id}/build/manifest.json"));
         $this->assertFileExists(\Storage::disk('blogs')->path("{$this->blog->id}/build/index.html"));

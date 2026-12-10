@@ -22,7 +22,7 @@ use Throwable;
  * Publica y retira artículos del servidor del cliente.
  *
  * Orden (plan): validar → guardar JSON → generar HTML → bloquear el blog → conectar y
- * comprobar la huella → subir imágenes nuevas → subir el HTML → actualizar .htaccess →
+ * comprobar la huella → subir imágenes nuevas → subir el HTML y su .md → actualizar .htaccess →
  * listado y sitemap (fase 1b) → verificar la URL pública → registrar.
  *
  * Los pasos remotos son idempotentes: Reintentar vuelve a ejecutar todo sin riesgo.
@@ -38,6 +38,7 @@ class ArticlePublisher
         private MediaService $media,
         private HtaccessManager $htaccess,
         private ListingBuilder $listing,
+        private MarkdownExporter $markdown,
     ) {
     }
 
@@ -105,6 +106,10 @@ class ArticlePublisher
                 $this->count($deployment);
             }
 
+            if (RemoteWriter::remove($fs, ArticleLocator::markdownFile($article->remote_path))) {
+                $this->count($deployment);
+            }
+
             $this->listing->sync($fs, $blog, exclude: $article, onChange: fn () => $this->count($deployment));
 
             $this->articles->clearLive($article);
@@ -164,6 +169,10 @@ class ArticlePublisher
         RemoteWriter::put($fs, $target, $html);
         $deployment && $this->count($deployment);
 
+        // Su versión en Markdown, junto al HTML y con el mismo contenido.
+        RemoteWriter::put($fs, ArticleLocator::markdownFile($target), $this->markdown->article($article->blog, $json));
+        $deployment && $this->count($deployment);
+
         $old = $article->remote_path;
         $moved = $old !== null && $old !== $target;
 
@@ -172,6 +181,10 @@ class ArticlePublisher
             $oldUrl = ArticleLocator::publicPath($old, $article->slug);
 
             if (RemoteWriter::remove($fs, $old) && $deployment) {
+                $this->count($deployment);
+            }
+
+            if (RemoteWriter::remove($fs, ArticleLocator::markdownFile($old)) && $deployment) {
                 $this->count($deployment);
             }
 

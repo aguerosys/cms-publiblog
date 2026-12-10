@@ -94,6 +94,9 @@ class HtaccessManager
 
         return [
             ...$lines,
+            '# Version en Markdown de los articulos (slug.md) e indice llms.txt: se sirven como texto UTF-8.',
+            'AddType text/markdown .md',
+            'AddCharset UTF-8 .md .txt',
             'RewriteEngine On',
             "RewriteBase /{$prefix}/",
             '# Lo que existe (imagenes, listados, sitemap) se sirve tal cual.',

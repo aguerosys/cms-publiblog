@@ -23,7 +23,8 @@ class VerifyBlogCommand extends Command
 
     private const LABELS = [
         'missing' => 'falta el archivo', 'modified' => 'distinto del publicado (editado fuera del CMS)',
-        'missing_media' => 'faltan imágenes', 'no_rule' => 'falta su regla en el .htaccess',
+        'no_markdown' => 'falta su versión Markdown (.md)', 'missing_media' => 'faltan imágenes',
+        'no_rule' => 'falta su regla en el .htaccess',
     ];
 
     public function handle(BlogVerifier $verifier): int

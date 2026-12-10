@@ -100,7 +100,7 @@ class PublishFlowTest extends TestCase
         $this->assertNotNull($article->first_published_at);
         $this->assertSame($article->content_hash, $article->published_hash);
         $this->assertFalse($article->hasUnpublishedChanges());
-        $this->assertSame(6, $deployment->files_count); // imagen + html + .htaccess + index.html + general/index.html + sitemap.xml
+        $this->assertSame(8, $deployment->files_count); // imagen + html + .md + .htaccess + index.html + general/index.html + llms.txt + sitemap.xml
 
         $files = $this->remoteFiles();
         $this->assertContains('general/5-consejos-para-reformar-tu-cocina.html', $files);
