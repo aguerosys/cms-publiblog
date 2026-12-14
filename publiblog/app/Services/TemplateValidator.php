@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Builder\Schema;
 use App\Models\Blog;
 use DOMDocument;
 use Throwable;
@@ -17,6 +18,17 @@ class TemplateValidator
 
     public function __construct(private ArticleRenderer $renderer)
     {
+    }
+
+    /**
+     * Valida un diseño del constructor con las mismas comprobaciones que una plantilla, antes de publicarlo. El
+     * contenido de los bloques «HTML libre» no se revisa (es código del equipo, con sus propias llaves).
+     *
+     * @return list<string>
+     */
+    public function validateDesign(array $design): array
+    {
+        return $this->renderer->withDesign(['design' => $design, 'mask' => true], fn () => $this->validate(Schema::TEMPLATE));
     }
 
     /** @return list<string> errores (vacío si la plantilla es válida) */
@@ -93,7 +105,7 @@ class TemplateValidator
 
         foreach (SitePartials::PARTS as $part) {
             try {
-                $html = $partials->fragment($template, $part, $data);
+                $html = $partials->fragment($template, $part, $data, $this->renderer->context($blog));
             } catch (Throwable $e) {
                 $errors[] = "[parcial {$part}] no se pudo generar solo con el blog (es el mismo en todas las páginas: no puede usar el artículo ni el SEO): ".$e->getMessage();
 

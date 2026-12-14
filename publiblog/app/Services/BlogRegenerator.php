@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Builder\Schema;
 use App\Exceptions\PublishException;
 use App\Models\Article;
 use App\Models\Blog;
@@ -191,6 +192,10 @@ class BlogRegenerator
             // compartidos, además, los fragmentos tienen que estar antes de que los artículos los referencien.
             if ($afterId === 0) {
                 $blog->ssi_enabled ? $this->prepareSsi($fs, $blog, $deployment) : $this->applyHtaccess($fs, $blog, $deployment);
+
+                if ($blog->template === Schema::TEMPLATE) {
+                    $deployment->files_count += $this->listing->uploadAssets($fs, $blog);
+                }
             }
 
             $import = $deployment->action === 'import';

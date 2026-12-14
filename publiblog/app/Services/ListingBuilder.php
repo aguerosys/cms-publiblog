@@ -254,6 +254,32 @@ class ListingBuilder
     }
 
     /**
+     * Sube solo los archivos de diseño (sin retirar nada). Al empezar una regeneración del constructor, para que
+     * las páginas nuevas encuentren su CSS desde la primera.
+     */
+    public function uploadAssets(FilesystemOperator $fs, Blog $blog): int
+    {
+        $manifest = $this->manifest($blog);
+        $changed = 0;
+
+        foreach (app(TemplateAssets::class)->files($blog) as $path => $contents) {
+            $hash = hash('sha256', $contents);
+
+            if (($manifest[$path] ?? null) === $hash && $fs->fileExists($path)) {
+                continue;
+            }
+
+            $this->storage->writeAtomic("{$blog->id}/build/{$path}", $contents);
+            RemoteWriter::put($fs, $path, $contents);
+            $manifest[$path] = $hash;
+            $this->saveManifest($blog, $manifest);
+            $changed++;
+        }
+
+        return $changed;
+    }
+
+    /**
      * @param  list<Article>  $articles ya ordenados
      * @param  array<string,list<Article>>  $buckets  categoría => artículos publicados en ella
      * @param  array<string,object>  $objects  categoría => datos

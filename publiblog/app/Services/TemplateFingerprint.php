@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Builder\DesignRepository;
+use App\Builder\Schema;
 use App\Models\Blog;
 
 /**
@@ -26,6 +28,11 @@ class TemplateFingerprint
             if ($file->isFile()) {
                 $parts[substr($file->getPathname(), strlen($dir))] = sha1_file($file->getPathname());
             }
+        }
+
+        // Con el constructor, lo que cambia el aspecto es el diseño publicado, no el código.
+        if ($blog->template === Schema::TEMPLATE) {
+            $parts['design'] = app(DesignRepository::class)->publishedHash($blog);
         }
 
         ksort($parts);

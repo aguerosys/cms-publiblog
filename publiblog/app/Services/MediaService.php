@@ -29,8 +29,12 @@ class MediaService
 
     private const MAX_NAME_LENGTH = 150;
 
-    /** @param  string|null  $originalName  nombre que traía el archivo, si no es el del propio $file */
-    public function store(Blog $blog, Article $article, UploadedFile $file, ?string $originalName = null): Media
+    /**
+     * Comprueba que es una imagen admitida y la devuelve recodificada (sin EXIF ni cargas ocultas) y reducida.
+     *
+     * @return array{0:string,1:string,2:int,3:int} binario, extensión, ancho, alto
+     */
+    public function reencode(UploadedFile $file): array
     {
         $cfg = config('publiblog.images');
 
@@ -59,7 +63,13 @@ class MediaService
             throw new InvalidArgumentException('Este servidor no soporta WebP.');
         }
 
-        [$binary, $ext, $width, $height] = $this->recode($bytes, $mime, $cfg);
+        return $this->recode($bytes, $mime, $cfg);
+    }
+
+    /** @param  string|null  $originalName  nombre que traía el archivo, si no es el del propio $file */
+    public function store(Blog $blog, Article $article, UploadedFile $file, ?string $originalName = null): Media
+    {
+        [$binary, $ext, $width, $height] = $this->reencode($file);
 
         $sha = hash('sha256', $binary);
         $name = self::fileName($originalName ?? $file->getClientOriginalName(), $ext);

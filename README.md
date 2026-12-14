@@ -65,6 +65,10 @@ Junto a cada página se publica su versión en Markdown: `/blog/{categoria}/{slu
 
 Vistas Blade en `resources/views/blogs/{plantilla}/` (`article.blade.php`, `index.blade.php` + parciales). Solo ven `$article` / `$articles` + `$pagination`, `$seo`, `$blog`, `$category` y `$categories` (contrato en `docs/plantilla-blog.md`). La cabecera y el pie se colocan con `@siteHeader` y `@siteFooter`. **Cada cliente tiene su propia carpeta de plantilla**, con su CSS en `assets/` (`assets/blog.css` se publica en `/blog/_assets/` y se enlaza con `@templateAsset('blog.css')`, con huella para la caché; solo se suben archivos de diseño y solo cuando cambian). `@structuredData` coloca en el `<head>` el JSON-LD (schema.org) que genera el CMS; los artículos llevan `$article->reading_minutes` y los listados `$pagination->pages` (números de página). Plantillas existentes: `demoblog` (base de pruebas, su CSS vive en la web) y `dialogfy` (estilos propios en `assets/`; guía para sustituir su WordPress en `docs/cambio-de-wordpress-al-cms.md`). `php artisan blog:validate-template {plantilla}` comprueba etiquetas obligatorias, escape, ausencia de PHP suelto y de `{!! !!}` que no sea `body_html`.
 
+## Constructor visual
+
+Además de las plantillas Blade, un superadmin puede diseñar el blog desde el panel (secciones, columnas y bloques con arrastrar y soltar). El diseño se guarda como datos en la base de datos (`designs`) y el CMS lo convierte en las mismas páginas estáticas, con la plantilla `constructor`. Código en `publiblog/app/Builder/` y `publiblog/resources/js/builder.js`; guía de uso y despliegue en [docs/constructor-visual.md](docs/constructor-visual.md).
+
 ## Probar SFTP real en local
 
 `tools/sftp-test-server/` es un servidor SFTP de prueba, confinado a una carpeta y estricto como OpenSSH (ver su README). Sirve para probar huella, credenciales, cambio de huella, caída del servidor y reintentos sin tocar ningún hosting.

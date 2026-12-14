@@ -38,6 +38,8 @@ class Activity extends Model
         'blog.ssi_disabled' => 'Cabecera y pie compartidos desactivados',
         'blog.ssi_failed' => 'Falló la comprobación de SSI',
         'blog.regenerate_started' => 'Regeneración iniciada',
+        'design.published' => 'Diseño del constructor publicado',
+        'design.deactivated' => 'Constructor desactivado',
         'blog.verified' => 'Servidor comprobado',
         'blog.media_cleaned' => 'Imágenes huérfanas limpiadas',
         'import.completed' => 'Importación terminada',

@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Builder\DesignRepository;
+use App\Builder\Schema;
 use App\Models\Article;
 use App\Models\Blog;
 use App\Models\Category;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -23,6 +26,12 @@ class ArticleRenderer
 
     /** @var array<int,array<string,string>> blog_id => [slug => nombre] */
     private array $names = [];
+
+    /** @var array<int,array> blog_id => diseño publicado del constructor */
+    private array $designs = [];
+
+    /** Diseño que sustituye al publicado mientras dura withDesign() (vista previa y validación). */
+    private ?array $override = null;
 
     public function __construct(private HtmlSanitizer $sanitizer)
     {
@@ -124,6 +133,24 @@ class ArticleRenderer
     public function forgetCategoryNames(): void
     {
         $this->names = [];
+        $this->designs = [];
+    }
+
+    /**
+     * Genera con otro diseño del constructor sin publicarlo.
+     *
+     * @param  array{design:array, edit?:bool, mask?:bool, active?:string}  $options
+     */
+    public function withDesign(array $options, Closure $callback): mixed
+    {
+        $previous = $this->override;
+        $this->override = $options;
+
+        try {
+            return $callback();
+        } finally {
+            $this->override = $previous;
+        }
     }
 
     /**
@@ -247,7 +274,9 @@ class ArticleRenderer
         $url = ArticleLocator::url($blog, ($primary && ! $blog->usesFlatUrls() ? $primary->slug.'/' : '').$slug);
         $body = $this->currentLinks($blog, $this->sanitizer->sanitize($json['body_html'] ?? '', $blog));
         [$body, $toc] = app(TableOfContents::class)->apply($body); // ids en <h2>/<h3> e índice de los <h2>
-        $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        // Un espacio tras cada bloque antes de quitar las etiquetas: si no, el extracto pega «frase.Título».
+        $spaced = preg_replace('#</(?:p|h[1-6]|li|blockquote|tr|td|th|figcaption|div)>|<br\b[^>]*>#i', '$0 ', $body);
+        $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($spaced), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         $excerpt = trim((string) ($json['excerpt'] ?? '')) !== '' ? trim($json['excerpt']) : Str::limit($plain, 160, '…');
 
@@ -347,10 +376,20 @@ class ArticleRenderer
         ];
     }
 
-    /** Para las directivas @siteHeader / @siteFooter: qué plantilla es y si el blog comparte cabecera y pie por SSI. */
-    private function context(Blog $blog): object
+    /**
+     * Para las directivas de las plantillas: qué plantilla es, si el blog comparte cabecera y pie por SSI y,
+     * con el constructor, el diseño con el que se pinta.
+     */
+    public function context(Blog $blog): object
     {
-        return (object) ['template' => (string) $blog->template, 'ssi' => (bool) $blog->ssi_enabled];
+        $context = ['template' => (string) $blog->template, 'ssi' => (bool) $blog->ssi_enabled];
+
+        if ($blog->template === Schema::TEMPLATE) {
+            $context += $this->override
+                ?? ['design' => $this->designs[(int) $blog->id] ??= app(DesignRepository::class)->published($blog)];
+        }
+
+        return (object) $context;
     }
 
     private function withGeneratedComment(string $html): string

@@ -36,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
         Blade::directive('templateAsset', fn ($expression) => "<?php echo e(app(\\App\\Services\\TemplateAssets::class)->url(\$__pb ?? null, {$expression})); ?>");
         Blade::directive('structuredData', fn () => "<?php echo \$__ld ?? ''; ?>");
 
+        // Plantilla del constructor visual: el <title>, lo que va en el <head> y el contenido de cada parte.
+        Blade::directive('builderTitle', fn () => "<?php echo e(app(\\App\\Builder\\Renderer::class)->pageTitle(\$__pb ?? null, \$seo->meta_title, \$blog->name)); ?>");
+        Blade::directive('builderHead', fn () => "<?php echo app(\\App\\Builder\\Renderer::class)->head(\$__pb ?? null); ?>");
+        Blade::directive('builderContent', fn ($part) => "<?php echo app(\\App\\Builder\\Renderer::class)->content(\$__pb ?? null, {$part}, get_defined_vars()); ?>");
+
         // Selector de blog del panel: solo los blogs a los que el usuario tiene acceso (filtro global).
         View::composer('admin.layouts.app', function (\Illuminate\View\View $view) {
             $view->with('switchableBlogs', Auth::check() ? Blog::orderBy('name')->get(['id', 'name', 'domain']) : collect());

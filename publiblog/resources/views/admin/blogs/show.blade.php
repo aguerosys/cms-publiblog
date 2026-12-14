@@ -83,6 +83,28 @@
     @endcan
 
     @can('update', $blog)
+        <section class="mt-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold">Diseño del blog</h2>
+                <span class="rounded px-2 py-0.5 text-xs {{ $blog->template === 'constructor' ? 'bg-green-50 text-green-800' : 'bg-gray-100 text-gray-600' }}">{{ $blog->template === 'constructor' ? 'Constructor visual' : 'Plantilla «'.$blog->template.'»' }}</span>
+            </div>
+            <p class="mt-1 text-sm text-gray-500">
+                {{ $blog->template === 'constructor'
+                    ? 'Las páginas se generan con el diseño publicado en el constructor.'
+                    : 'Puedes diseñar el blog con el constructor visual. No cambia nada en la web hasta que publiques el diseño.' }}
+            </p>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <a href="{{ route('design.edit', $blog) }}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Abrir el constructor</a>
+                @if($blog->template === 'constructor')
+                    <form method="POST" action="{{ route('design.deactivate', $blog) }}"
+                          onsubmit="return confirm({{ \Illuminate\Support\Js::from('«'.$blog->name.'» volverá a su plantilla anterior y se regenerarán sus páginas. ¿Continuar?') }})">
+                        @csrf
+                        <button class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50">Volver a la plantilla anterior</button>
+                    </form>
+                @endif
+            </div>
+        </section>
+
         @php $regenRunning = $regeneration && in_array($regeneration->status, ['queued', 'running'], true); @endphp
         @if($regenRunning)
             @push('head')<meta http-equiv="refresh" content="5">@endpush

@@ -36,11 +36,11 @@ class SitePartials
 
         return $context->ssi
             ? '<!--#include virtual="'.self::virtualPath($part).'" -->'
-            : $this->fragment($context->template, $part, $blog);
+            : $this->fragment($context->template, $part, $blog, $context);
     }
 
     /** HTML del parcial, tal como queda en la página (modo inline) o en el archivo compartido (modo SSI). */
-    public function fragment(string $template, string $part, object $blog): string
+    public function fragment(string $template, string $part, object $blog, ?object $context = null): string
     {
         if (! preg_match('/^[a-z0-9_-]+$/', $template)) {
             throw new RuntimeException("Plantilla no válida: {$template}");
@@ -52,7 +52,8 @@ class SitePartials
             throw new RuntimeException("Falta el parcial {$view}");
         }
 
-        return view($view, ['blog' => $blog])->render();
+        // __pb solo lo usa la plantilla del constructor, para saber con qué diseño pintar.
+        return view($view, ['blog' => $blog, '__pb' => $context])->render();
     }
 
     /** Ruta absoluta de la inclusión: /blog/_inc/header.html */
@@ -114,9 +115,10 @@ class SitePartials
         }
 
         $files = [];
+        $context = app(ArticleRenderer::class)->context($blog);
 
         foreach (self::PARTS as $part) {
-            $files[self::file($part)] = $this->fragment($blog->template, $part, $blogData);
+            $files[self::file($part)] = $this->fragment($blog->template, $part, $blogData, $context);
         }
 
         return $files;

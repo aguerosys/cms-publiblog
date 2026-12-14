@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DesignController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,19 @@ Route::middleware('auth')->group(function () {
         Route::post('blogs/{blog}/ssi/enable', [BlogController::class, 'enableSsi'])->name('blogs.ssi.enable');
         Route::post('blogs/{blog}/ssi/disable', [BlogController::class, 'disableSsi'])->name('blogs.ssi.disable');
         Route::post('blogs/{blog}/confirm-fingerprint', [BlogController::class, 'confirmFingerprint'])->name('blogs.confirm-fingerprint');
+
+        // Constructor visual.
+        Route::prefix('blogs/{blog}/design')->controller(DesignController::class)->group(function () {
+            Route::get('/', 'edit')->name('design.edit');
+            Route::put('/', 'update')->name('design.update');
+            Route::post('preview', 'preview')->name('design.preview');
+            Route::post('publish', 'publish')->name('design.publish');
+            Route::post('restore', 'restore')->name('design.restore');
+            Route::post('deactivate', 'deactivate')->name('design.deactivate');
+            Route::post('import', 'import')->name('design.import');
+            Route::post('media', 'upload')->name('design.media.store');
+            Route::get('media/{name}', 'media')->name('design.media');
+        });
 
         Route::resource('users', UserController::class)->except(['show']);
     });

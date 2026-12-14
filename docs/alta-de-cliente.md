@@ -42,7 +42,7 @@ Guía paso a paso para dejar el blog de un cliente publicando. Reparte el trabaj
 
 ## 2. Plantilla (desarrollo)
 
-1. Crear `publiblog/resources/views/blogs/{cliente}/` siguiendo [plantilla-blog.md](plantilla-blog.md). Para webs nuevas se puede partir del [prompt para IA](prompt-plantilla-ia.md).
+1. Crear `publiblog/resources/views/blogs/{cliente}/` siguiendo [plantilla-blog.md](plantilla-blog.md). Para webs nuevas se puede partir del [prompt para IA](prompt-plantilla-ia.md). Otra opción, sin escribir plantilla, es el [constructor visual](constructor-visual.md): se salta este bloque y se diseña desde el panel después de dar de alta el blog.
 2. Validar: `php artisan blog:validate-template {cliente}` → sin errores.
 3. Subir los estilos del blog (`blog.css` o lo que corresponda) a **la web del cliente**, no al CMS.
 4. Desplegar el CMS (la plantilla es código del repositorio) y ejecutar `php artisan view:clear`.

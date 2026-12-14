@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Builder\DesignRepository;
+use App\Builder\Schema;
 use App\Models\Blog;
 use RuntimeException;
 
@@ -101,6 +103,11 @@ class TemplateAssets
 
         foreach ($this->list((string) $blog->template) as $name => $path) {
             $files[self::DIR.'/'.$name] = (string) file_get_contents($path);
+        }
+
+        // El constructor no tiene archivos en el repositorio: su CSS y sus imágenes salen del diseño guardado.
+        if ($blog->template === Schema::TEMPLATE) {
+            $files += app(DesignRepository::class)->files($blog);
         }
 
         return $files;
