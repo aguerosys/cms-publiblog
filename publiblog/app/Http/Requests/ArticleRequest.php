@@ -52,7 +52,9 @@ class ArticleRequest extends FormRequest
                     } elseif ($slugs->isTaken($blog, $slug, $article)) {
                         $fail("Ya existe un artículo con el slug «{$slug}».");
                     } elseif ($slugs->isCategorySlug($blog, $slug)) {
-                        $fail("«{$slug}» ya es la dirección de una categoría. Elige otro slug.");
+                        $fail($blog->usesFlatUrls() && $slugs->isPageSlug($blog, $slug)
+                            ? "«{$slug}» ya es la dirección de una página del constructor. Elige otro slug."
+                            : "«{$slug}» ya es la dirección de una categoría. Elige otro slug.");
                     }
                 },
             ],

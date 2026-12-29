@@ -174,7 +174,9 @@ class ArticleService
         }
 
         if ($this->slugs->isCategorySlug($article->blog, (string) $json['slug'])) {
-            throw PublishException::make(PublishException::VALIDATION, "El slug «{$json['slug']}» ya es la dirección de una categoría. Cámbialo y vuelve a publicar.");
+            $owner = $this->slugs->isPageSlug($article->blog, (string) $json['slug']) ? 'una página del constructor' : 'una categoría';
+
+            throw PublishException::make(PublishException::VALIDATION, "El slug «{$json['slug']}» ya es la dirección de {$owner}. Cámbialo y vuelve a publicar.");
         }
 
         // Una categoría borrada después de guardar el borrador: hay que elegir otra, no publicar a ciegas.

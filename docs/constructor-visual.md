@@ -48,17 +48,42 @@ publicada sí.
 El CMS genera siempre el `<head>` (título, descripción, canónica, Open Graph, datos estructurados, versión Markdown),
 el sitemap y las reglas del `.htaccess`: el constructor no puede romperlos.
 
+## Páginas (Quiénes somos, Contacto…)
+
+Además del blog, el constructor crea **páginas sueltas** que viven dentro del blog: `/blog/{dirección}/`. Se gestionan en
+**Blog → Páginas** (solo superadmin) y se editan con el mismo editor.
+
+- **Crear**: título y, si quieres, dirección. Nace con migas de pan, el título de la página y un texto de ejemplo.
+- **Editar**: pestaña «Contenido» (bloques: título, texto, imagen, botón, menú, HTML libre…; no hay listados de artículos
+  ni el contenido del artículo) y pestaña «Ajustes de la página» (título, dirección, título y descripción para buscadores,
+  `noindex`). Cabecera, pie y estilos son los del diseño del blog; los estilos propios de la página van dentro de su HTML.
+- **Publicar**: sube solo `{dirección}.html` (más el sitemap) con el blog bloqueado y, si la verificación HTTP falla,
+  deja la página como estaba. Requiere que el blog use el constructor (publicar antes el diseño). La web la sirve como
+  `/blog/{dirección}/` con la regla genérica del `.htaccess`: no se toca.
+- **Mantenimiento automático**: las páginas publicadas son parte de lo que genera el blog, así que publicar un diseño
+  nuevo, regenerar o forzar las actualiza; el sitemap las incluye (salvo las `noindex`).
+- **Retirar** quita el archivo de la web y del sitemap y conserva el borrador; **Borrar** además elimina la página.
+  **Duplicar** crea una copia sin publicar.
+- **Dirección**: no puede coincidir con una categoría, un artículo, una palabra reservada (`index`, `sitemap`,
+  `category`, `page`…) ni otra página; y a la inversa, ni los artículos (con URLs sin categoría) ni las categorías
+  pueden tomar la dirección de una página. **Mientras la página está en la web su dirección no cambia** (la antigua
+  quedaría en 404): para otra dirección, retírala o duplícala.
+- **Historial**: las últimas 30 publicaciones de cada página, recuperables como borrador.
+- Si el blog **vuelve a su plantilla anterior**, las páginas dejan de estar en la web (se conservan en el CMS y vuelven al
+  reactivar el constructor y regenerar). El panel lo avisa al pedir la confirmación.
+
 ## Lo que no hace
 
 - Formularios: una web estática no puede procesarlos sin un servicio externo (se pueden pegar como «HTML libre»).
 - Popups, animaciones y efectos.
+- Páginas con listados de artículos, o con una dirección de varios niveles (`/blog/empresa/equipo/`): v1 son páginas de un solo nivel.
 - Importar HTML como bloques editables: lo importado queda como «HTML libre».
 
 ## Despliegue (la primera vez)
 
 1. Subir el código (`git pull` en Plesk).
 2. Subir `public/build` compilado (`npm run build` en local; esa carpeta no va en git).
-3. `php artisan migrate --force` (crea las tablas `designs` y `design_versions`).
+3. `php artisan migrate --force` (crea las tablas `designs` y `design_versions`; las páginas añaden `pages` y `page_versions`).
 4. `php artisan optimize:clear`.
 5. Comprobar que la cola se ejecuta (tarea programada `schedule:run` cada minuto). Sin ella, cada publicación del diseño
    se queda en cola hasta que alguien lance `queue:work` a mano.

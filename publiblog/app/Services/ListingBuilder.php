@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Builder\PageRepository;
+use App\Builder\Schema;
 use App\Models\Article;
 use App\Models\Blog;
 use App\Models\Category;
+use App\Models\Page;
 use App\Services\Remote\RemoteWriter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -18,10 +21,14 @@ use League\Flysystem\FilesystemOperator;
  *   pagina/{n}/index.html               /blog/pagina/n/
  *   {categoria}/index.html              /blog/{categoria}/          artículos de esa categoría
  *   {categoria}/pagina/{n}/index.html   /blog/{categoria}/pagina/n/
+ *   {slug}.html                         /blog/{slug}/               páginas del constructor publicadas
  *   llms.txt                            /blog/llms.txt              índice de los artículos en Markdown
  *   sitemap.xml                         urlset, o índice si pasa del límite (500 URLs)
  *   sitemap-{n}.xml                     partes de artículos (solo cuando hay que partir)
  *   sitemap-categorias[-{n}].xml        partes de categorías (solo cuando hay que partir)
+ *
+ * Las páginas del constructor publicadas van en el mismo conjunto: se suben solo si cambian, se retiran al
+ * dejar de estar publicadas y entran en el sitemap. Con otra plantilla no hay páginas.
  *
  * Los listados llevan contenido (títulos, extractos, imágenes), así que se regeneran siempre; lo
  * incremental es la subida. Se construyen solo desde la base de datos (`live_summary` y las categorías
@@ -108,13 +115,57 @@ class ListingBuilder
 
         $files['llms.txt'] = $this->markdown->llms($blog, $this->llmsItems($blog, $articles, $objects));
 
+        // Páginas del constructor: {slug}.html, servido como /blog/{slug}/ por la regla genérica del .htaccess.
+        $pages = $this->constructorPages($blog);
+        $files += $pages['files'];
+
         // Cabecera y pie compartidos (solo en modo SSI): se suben con los demás archivos y desaparecen si se desactiva.
         $files += app(SitePartials::class)->files($blog, $this->renderer->blogData($blog));
 
         // Archivos de diseño de la plantilla (assets/): /blog/_assets/. Se suben solo si cambian y se retiran si desaparecen.
         $files += app(TemplateAssets::class)->files($blog);
 
-        return $files + $this->sitemaps($blog, $articles->all(), $buckets, $objects);
+        return $files + $this->sitemaps($blog, $articles->all(), $buckets, $objects, $pages['entries']);
+    }
+
+    /**
+     * Las páginas del constructor que están en la web. Si una no se puede generar (un fallo inesperado), se conserva
+     * la última copia buena: omitirla la retiraría del servidor.
+     *
+     * @return array{files:array<string,string>, entries:list<array{0:string,1:\Carbon\CarbonInterface}>}
+     */
+    private function constructorPages(Blog $blog): array
+    {
+        $result = ['files' => [], 'entries' => []];
+
+        if ($blog->template !== Schema::TEMPLATE || ! $blog->exists) {
+            return $result;
+        }
+
+        $repository = app(PageRepository::class);
+
+        foreach (Page::where('blog_id', $blog->id)->whereNotNull('published')->orderBy('id')->get() as $page) {
+            $page->setRelation('blog', $blog);
+            $live = $repository->live($page);
+            $path = Page::fileFor($live['slug']);
+
+            try {
+                $result['files'][$path] = $this->renderer->renderPage($blog, $live);
+            } catch (\Throwable $e) {
+                report($e);
+                $kept = Storage::disk('blogs')->exists("{$blog->id}/build/{$path}") ? Storage::disk('blogs')->get("{$blog->id}/build/{$path}") : null;
+
+                if ($kept !== null) {
+                    $result['files'][$path] = $kept;
+                }
+            }
+
+            if (! $live['noindex'] && isset($result['files'][$path])) {
+                $result['entries'][] = [ArticleLocator::url($blog, $live['slug']), $page->published_at ?? $page->updated_at];
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -283,9 +334,10 @@ class ListingBuilder
      * @param  list<Article>  $articles ya ordenados
      * @param  array<string,list<Article>>  $buckets  categoría => artículos publicados en ella
      * @param  array<string,object>  $objects  categoría => datos
+     * @param  list<array{0:string,1:\Carbon\CarbonInterface}>  $pageEntries  páginas del constructor indexables
      * @return array<string,string>
      */
-    private function sitemaps(Blog $blog, array $articles, array $buckets, array $objects): array
+    private function sitemaps(Blog $blog, array $articles, array $buckets, array $objects, array $pageEntries = []): array
     {
         $limit = max(1, (int) config('publiblog.sitemap_limit'));
         $base = $blog->blogUrl();
@@ -322,8 +374,8 @@ class ListingBuilder
         ksort($categoryEntries);
         $categoryEntries = array_values($categoryEntries);
 
-        if (count($articleEntries) + count($categoryEntries) <= $limit) {
-            return ['sitemap.xml' => $urlset([...$articleEntries, ...$categoryEntries])];
+        if (count($articleEntries) + count($categoryEntries) + count($pageEntries) <= $limit) {
+            return ['sitemap.xml' => $urlset([...$articleEntries, ...$categoryEntries, ...$pageEntries])];
         }
 
         // Más URLs que el límite: sitemap.xml pasa a ser un índice de sitemaps. Los artículos se reparten
@@ -342,6 +394,10 @@ class ListingBuilder
 
         foreach (array_chunk($categoryEntries, $limit) as $i => $chunk) {
             $add($i === 0 ? 'sitemap-categorias.xml' : 'sitemap-categorias-'.($i + 1).'.xml', $chunk);
+        }
+
+        foreach (array_chunk($pageEntries, $limit) as $i => $chunk) {
+            $add($i === 0 ? 'sitemap-paginas.xml' : 'sitemap-paginas-'.($i + 1).'.xml', $chunk);
         }
 
         return ['sitemap.xml' => $index.'</sitemapindex>'."\n"] + $files;

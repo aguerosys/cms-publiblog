@@ -51,6 +51,64 @@ class ArticleRenderer
     }
 
     /**
+     * Una página del constructor (/blog/{slug}/). `$page` es el borrador o lo publicado: { id, title, slug,
+     * meta_title, meta_description, noindex, sections }. Solo existe con la plantilla del constructor.
+     */
+    public function renderPage(Blog $blog, array $page): string
+    {
+        $view = $this->viewName($blog, 'page');
+        $data = $this->pageData($blog, $page);
+
+        // Los bloques de la página viajan en el contexto: es lo que el constructor pinta en lugar de una plantilla del diseño.
+        $context = $this->context($blog);
+        $context->pageSections = $page['sections'] ?? [];
+
+        $html = view($view, $data + [
+            '__pb' => $context,
+            '__ld' => app(StructuredData::class)->page($blog, $data['page'], $data['seo']),
+        ])->render();
+
+        return $this->withGeneratedComment($html);
+    }
+
+    /** @return array{page: object, seo: object, blog: object} */
+    public function pageData(Blog $blog, array $page): array
+    {
+        $title = trim((string) ($page['title'] ?? ''));
+        $url = ArticleLocator::url($blog, (string) ($page['slug'] ?? ''));
+        $description = trim((string) ($page['meta_description'] ?? ''));
+
+        // Sin descripción propia, el principio del texto de la página.
+        if ($description === '') {
+            $text = '';
+
+            foreach (app(\App\Builder\Sanitizer::class)->sectionWidgets($page['sections'] ?? []) as $widget) {
+                if ($widget['type'] === 'text') {
+                    $text .= ' '.preg_replace('#</(?:p|h[1-6]|li|blockquote)>|<br\b[^>]*>#i', '$0 ', $widget['settings']['html']);
+                }
+            }
+
+            $description = Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'))), 155, '…');
+        }
+
+        return [
+            'page' => (object) [
+                'id' => (string) ($page['id'] ?? ''),
+                'title' => $title,
+                'slug' => (string) ($page['slug'] ?? ''),
+                'url' => $url,
+                'noindex' => (bool) ($page['noindex'] ?? false),
+            ],
+            'seo' => (object) [
+                'meta_title' => trim((string) ($page['meta_title'] ?? '')) ?: $title,
+                'meta_description' => $description,
+                'canonical' => $url,
+            ],
+            'blog' => $this->blogData($blog),
+        ];
+    }
+
+    /**
      * Enlaza la versión en Markdown desde el <head>: <link rel="alternate" type="text/markdown">. Lo añade el CMS,
      * no la plantilla, para que ninguna plantilla (propia o futura) tenga que acordarse de ello.
      */

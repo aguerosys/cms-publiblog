@@ -65,7 +65,7 @@ class CategoryController extends Controller
                     } elseif ($this->categories->exists($blog, $slug)) {
                         $fail("Ya existe una categoría con el slug «{$slug}».");
                     } elseif ($this->categories->collidesWithArticle($blog, $slug)) {
-                        $fail("«{$slug}» ya es la dirección de un artículo. Elige otro slug.");
+                        $fail("«{$slug}» ya es la dirección de un artículo o de una página. Elige otro slug.");
                     }
                 },
             ],

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\Blog;
 use App\Models\Category;
+use App\Models\Page;
 use Illuminate\Support\Str;
 
 class SlugService
@@ -32,13 +33,20 @@ class SlugService
     }
 
     /**
-     * Sin la categoría en la URL, artículos y categorías comparten las direcciones /blog/{x}: un artículo no puede
-     * llamarse como una categoría (ni «blog», la que es el propio blog). Con la categoría en la URL no chocan.
+     * Sin la categoría en la URL, artículos, categorías y páginas del constructor comparten las direcciones
+     * /blog/{x}: un artículo no puede llamarse como una categoría (ni «blog», la que es el propio blog) ni como una
+     * página. Con la categoría en la URL no chocan.
      */
     public function isCategorySlug(Blog $blog, string $slug): bool
     {
         return $blog->usesFlatUrls()
-            && ($slug === $blog->hiddenCategorySlug() || Category::where('blog_id', $blog->id)->where('slug', $slug)->exists());
+            && ($slug === $blog->hiddenCategorySlug() || Category::where('blog_id', $blog->id)->where('slug', $slug)->exists() || $this->isPageSlug($blog, $slug));
+    }
+
+    /** ¿Hay una página del constructor en /blog/{slug}/? (Esté publicada o en borrador: la dirección es suya.) */
+    public function isPageSlug(Blog $blog, string $slug): bool
+    {
+        return Page::where('blog_id', $blog->id)->where('slug', $slug)->exists();
     }
 
     /** Un slug válido para construir rutas y reglas: nunca texto sin validar. */

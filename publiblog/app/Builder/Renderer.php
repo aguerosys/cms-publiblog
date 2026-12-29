@@ -44,9 +44,19 @@ class Renderer
             $out[] = '<link rel="stylesheet" href="'.e($href).'">';
         }
 
-        $out[] = ! empty($context->edit)
-            ? "<style>\n".$this->css($design).'</style>'
-            : '<link rel="stylesheet" href="/'.trim((string) config('publiblog.public_prefix'), '/').'/'.$this->cssFile($design).'">';
+        // Una página lleva además las reglas de sus propios bloques, en el mismo HTML. En el editor, todo junto
+        // en una sola etiqueta: así la vista previa la sustituye entera al editar.
+        $page = ! empty($context->pageSections) ? $this->compiler->compilePage($context->pageSections) : '';
+
+        if (! empty($context->edit)) {
+            $out[] = "<style>\n".$this->css($design).$page.'</style>';
+        } else {
+            $out[] = '<link rel="stylesheet" href="/'.trim((string) config('publiblog.public_prefix'), '/').'/'.$this->cssFile($design).'">';
+
+            if ($page !== '') {
+                $out[] = "<style>\n".$page.'</style>';
+            }
+        }
 
         if ($theme['favicon'] !== '') {
             $out[] = '<link rel="icon" href="'.e($theme['favicon']).'">';
@@ -80,12 +90,15 @@ class Renderer
     {
         $design = $this->design($context);
         $editing = ! empty($context->edit) && ($context->active ?? null) === $template;
-        $data = array_intersect_key($vars, array_flip(['blog', 'article', 'seo', 'articles', 'category', 'categories', 'pagination']))
+        $data = array_intersect_key($vars, array_flip(['blog', 'article', 'page', 'seo', 'articles', 'category', 'categories', 'pagination']))
             + ['edit' => $editing, 'mask' => ! empty($context->mask)];
 
         $out = '';
 
-        foreach ($design['templates'][$template]['sections'] ?? [] as $section) {
+        // Una página no es una plantilla del diseño: sus bloques viajan con ella.
+        $sections = $template === Schema::PAGE ? ($context->pageSections ?? []) : ($design['templates'][$template]['sections'] ?? []);
+
+        foreach ($sections as $section) {
             $out .= $this->section($section, $data);
         }
 

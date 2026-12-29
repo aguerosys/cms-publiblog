@@ -67,7 +67,7 @@ class CategoryService
     }
 
     /**
-     * ¿Hay un artículo cuya dirección es /blog/{slug}? La carpeta de la categoría la taparía. Sin la categoría en
+     * ¿Hay una página del constructor o un artículo cuya dirección es /blog/{slug}? La carpeta de la categoría la taparía. Sin la categoría en
      * la URL cuenta cualquier artículo (también borradores); con ella, solo los publicados con el formato anterior
      * (archivo en la raíz), hasta que se republiquen con categoría.
      */
@@ -76,6 +76,11 @@ class CategoryService
         // La categoría que es el propio blog no tiene carpeta propia: no tapa nada.
         if ($slug === $blog->hiddenCategorySlug()) {
             return false;
+        }
+
+        // Una página del constructor en /blog/{slug}/ también quedaría tapada por la carpeta.
+        if (\App\Models\Page::where('blog_id', $blog->id)->where('slug', $slug)->exists()) {
+            return true;
         }
 
         return Article::where('blog_id', $blog->id)

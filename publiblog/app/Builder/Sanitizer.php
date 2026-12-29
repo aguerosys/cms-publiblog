@@ -47,6 +47,57 @@ class Sanitizer
     }
 
     /**
+     * Una página del constructor ({ v, sections }): con la misma estructura y reglas que una plantilla del diseño.
+     *
+     * @return array{v:int,sections:list<array>}
+     */
+    public function normalizePage(array $page): array
+    {
+        $ids = [];
+        $sections = [];
+        $given = is_array($page['sections'] ?? null) ? array_values($page['sections']) : [];
+
+        foreach (array_slice($given, 0, Schema::LIMITS['sections']) as $section) {
+            if (is_array($section)) {
+                $sections[] = $this->section(Schema::PAGE, $section, $ids);
+            }
+        }
+
+        return ['v' => Schema::VERSION, 'sections' => $sections];
+    }
+
+    /**
+     * Lo que impide publicar una página (ya normalizada): su título, una sola vez, y un HTML libre que no la rompa.
+     *
+     * @return list<string>
+     */
+    public function pageProblems(array $page): array
+    {
+        $problems = [];
+        $titles = 0;
+
+        foreach ($this->sectionWidgets($page['sections'] ?? []) as $widget) {
+            if ($widget['type'] === 'page-title') {
+                $titles++;
+            }
+
+            if ($widget['type'] === 'html') {
+                foreach ([...$this->codeProblems($widget['settings']['code']), ...$this->balanceProblems($widget['settings']['code'])] as $problem) {
+                    $problems[] = 'Bloque «HTML libre»: '.$problem;
+                }
+            }
+        }
+
+        if ($titles === 0) {
+            $problems[] = 'Falta el bloque «Título de la página».';
+        } elseif ($titles > 1) {
+            $problems[] = 'El bloque «Título de la página» solo puede estar una vez.';
+        }
+
+        return $problems;
+    }
+
+    /**
      * Lo que impide publicar un diseño (ya normalizado): cada página necesita sus piezas obligatorias.
      *
      * @return list<string>
@@ -133,7 +184,13 @@ class Sanitizer
     /** @return iterable<array> todos los bloques de una plantilla */
     public function widgetsOf(array $design, string $template): iterable
     {
-        foreach ($design['templates'][$template]['sections'] ?? [] as $section) {
+        yield from $this->sectionWidgets($design['templates'][$template]['sections'] ?? []);
+    }
+
+    /** @return iterable<array> todos los bloques de una lista de secciones */
+    public function sectionWidgets(array $sections): iterable
+    {
+        foreach ($sections as $section) {
             foreach ($section['columns'] ?? [] as $column) {
                 yield from $column['widgets'] ?? [];
             }

@@ -5,14 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
-    <title>Diseño · {{ $blog->name }} · Publiblog</title>
+    @php $pageMode = ($boot['mode'] ?? null) === 'page'; @endphp
+    <title>{{ $pageMode ? 'Página «'.$boot['pageTitle'].'»' : 'Diseño' }} · {{ $blog->name }} · Publiblog</title>
     @vite(['resources/js/builder.js'])
 </head>
 <body class="bx">
 <header class="bx-top">
     <div class="bx-brand">
-        <a href="{{ route('blogs.show', $blog) }}" title="Volver al blog">← {{ $blog->name }}</a>
-        <span>{{ $blog->domain }}</span>
+        @if($pageMode)
+            <a href="{{ $boot['urls']['blog'] }}" title="Volver a las páginas">← Páginas</a>
+            <span>{{ $blog->domain }} · {{ $boot['pageTitle'] }}</span>
+        @else
+            <a href="{{ route('blogs.show', $blog) }}" title="Volver al blog">← {{ $blog->name }}</a>
+            <span>{{ $blog->domain }}</span>
+        @endif
     </div>
     <nav class="bx-tabs" data-tabs></nav>
     <div class="bx-actions">
@@ -36,14 +42,16 @@
     <aside class="bx-side" data-side></aside>
     <section class="bx-stage">
         <div class="bx-stagebar">
-            <label data-page-wrap>Ver en
-                <select data-page>
-                    <option value="post">Un artículo</option>
-                    <option value="archive">El listado</option>
-                </select>
-            </label>
-            <label data-article-wrap>Artículo <select data-article></select></label>
-            <label data-category-wrap>Listado <select data-category></select></label>
+            @unless($pageMode)
+                <label data-page-wrap>Ver en
+                    <select data-page>
+                        <option value="post">Un artículo</option>
+                        <option value="archive">El listado</option>
+                    </select>
+                </label>
+                <label data-article-wrap>Artículo <select data-article></select></label>
+                <label data-category-wrap>Listado <select data-category></select></label>
+            @endunless
             <span class="bx-hint">Haz clic en un elemento para editarlo; arrastra los bloques desde la izquierda.</span>
         </div>
         <div class="bx-canvas" data-canvas>

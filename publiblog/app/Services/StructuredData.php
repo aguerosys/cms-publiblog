@@ -11,6 +11,7 @@ use App\Models\Blog;
  *
  *   artículo  → BlogPosting + BreadcrumbList
  *   listado   → Blog (general) o CollectionPage (categoría) + BreadcrumbList
+ *   página    → WebPage + BreadcrumbList
  */
 class StructuredData
 {
@@ -62,6 +63,26 @@ class StructuredData
         $crumbs = $this->crumbs($blog, $article->category ? [[$article->category->name, $article->category->url]] : [], [[$article->title, $seo->canonical]]);
 
         return $this->script(['@context' => 'https://schema.org', '@graph' => [$post, $crumbs]]);
+    }
+
+    /** @param  object  $page  el de `$page` de la plantilla (title, url) */
+    public function page(Blog $blog, object $page, object $seo): string
+    {
+        $web = [
+            '@type' => 'WebPage',
+            '@id' => $seo->canonical.'#pagina',
+            'name' => $page->title,
+            'url' => $seo->canonical,
+            'inLanguage' => $blog->locale ?: 'es',
+            'isPartOf' => ['@type' => 'WebSite', 'name' => (string) $blog->name, 'url' => rtrim((string) $blog->base_url, '/').'/'],
+            'publisher' => $this->publisher($blog),
+        ];
+
+        if ($seo->meta_description !== '') {
+            $web['description'] = $seo->meta_description;
+        }
+
+        return $this->script(['@context' => 'https://schema.org', '@graph' => [$web, $this->crumbs($blog, [], [[$page->title, $seo->canonical]], false)]]);
     }
 
     /**
@@ -125,10 +146,11 @@ class StructuredData
      * @param  list<array{0:string,1:string}>  $middle  [nombre, URL]
      * @param  list<array{0:string,1:string}>  $last  [nombre, URL]
      */
-    private function crumbs(Blog $blog, array $middle, array $last): array
+    private function crumbs(Blog $blog, array $middle, array $last, bool $blogLevel = true): array
     {
         $trail = array_merge(
-            [[(string) $blog->name, rtrim((string) $blog->base_url, '/').'/'], ['Blog', $blog->blogUrl().'/']],
+            [[(string) $blog->name, rtrim((string) $blog->base_url, '/').'/']],
+            $blogLevel ? [['Blog', $blog->blogUrl().'/']] : [],
             $middle,
             $last
         );

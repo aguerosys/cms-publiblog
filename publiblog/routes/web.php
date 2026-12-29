@@ -8,6 +8,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,20 @@ Route::middleware('auth')->group(function () {
             Route::post('import', 'import')->name('design.import');
             Route::post('media', 'upload')->name('design.media.store');
             Route::get('media/{name}', 'media')->name('design.media');
+        });
+
+        // Páginas del constructor (/blog/{dirección}/).
+        Route::prefix('blogs/{blog}/pages')->scopeBindings()->controller(PageController::class)->group(function () {
+            Route::get('/', 'index')->name('pages.index');
+            Route::post('/', 'store')->name('pages.store');
+            Route::get('{page}/edit', 'edit')->name('pages.edit');
+            Route::put('{page}', 'update')->name('pages.update');
+            Route::post('{page}/preview', 'preview')->name('pages.preview');
+            Route::post('{page}/publish', 'publish')->name('pages.publish');
+            Route::post('{page}/unpublish', 'unpublish')->name('pages.unpublish');
+            Route::post('{page}/restore', 'restore')->name('pages.restore');
+            Route::post('{page}/duplicate', 'duplicate')->name('pages.duplicate');
+            Route::delete('{page}', 'destroy')->name('pages.destroy');
         });
 
         Route::resource('users', UserController::class)->except(['show']);

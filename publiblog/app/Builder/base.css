@@ -10,9 +10,9 @@
 :where(.pb-w:not(.pb-w-html)) img{max-width:100%;height:auto}
 
 /* Títulos: el tamaño se cambia en el bloque, por eso el interior lo hereda */
-.pb-w-post-title,.pb-w-archive-title{font-size:clamp(1.9rem,4vw,3rem);line-height:1.15}
-.pb-w-post-title h1,.pb-w-archive-title h1{margin:0;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit;font-family:inherit}
-.pb-w-post-title,.pb-w-archive-title,.pb-w-heading{font-weight:700}
+.pb-w-post-title,.pb-w-archive-title,.pb-w-page-title{font-size:clamp(1.9rem,4vw,3rem);line-height:1.15}
+.pb-w-post-title h1,.pb-w-archive-title h1,.pb-w-page-title h1{margin:0;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit;font-family:inherit}
+.pb-w-post-title,.pb-w-archive-title,.pb-w-page-title,.pb-w-heading{font-weight:700}
 .pb-w-heading :is(h2,h3,h4,p){margin:0;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit;font-family:inherit}
 .pb-w-heading a{color:inherit;text-decoration:none}
 .pb-h-h2{font-size:1.75rem}

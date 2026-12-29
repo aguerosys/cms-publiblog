@@ -27,21 +27,10 @@ class CssCompiler
     public function compile(array $design): string
     {
         $theme = $design['theme'];
-        $queries = ['desktop' => '', 'columns' => '', 'tablet' => '', 'mobile' => ''];
+        $queries = $this->emptyQueries();
 
         foreach ($design['templates'] as $template) {
-            foreach ($template['sections'] as $section) {
-                $this->node($queries, $section, 'section');
-
-                foreach ($section['columns'] as $column) {
-                    $this->node($queries, $column, 'column');
-
-                    foreach ($column['widgets'] as $widget) {
-                        $this->node($queries, $widget, 'widget');
-                        $this->widgetExtras($queries, $widget);
-                    }
-                }
-            }
+            $this->collect($queries, $template['sections']);
         }
 
         $css = "/* Generado por Publiblog (constructor). No editar: se sobrescribe al publicar el diseño. */\n"
@@ -49,13 +38,56 @@ class CssCompiler
             .file_get_contents(__DIR__.'/base.css')
             .$this->themeRules($theme)
             .$this->headerSpace($theme)
-            .$queries['desktop']
+            .$this->media($queries);
+
+        return $theme['css'] !== '' ? $css."\n/* CSS propio */\n".$theme['css']."\n" : $css;
+    }
+
+    /**
+     * Solo las reglas de los nodos de una página: lo demás (la base, los estilos globales, la cabecera y el pie)
+     * ya está en el CSS del diseño. Va en el propio HTML de la página, tras la hoja del diseño.
+     *
+     * @param  list<array>  $sections  ya normalizadas
+     */
+    public function compilePage(array $sections): string
+    {
+        $queries = $this->emptyQueries();
+        $this->collect($queries, $sections);
+
+        return $this->media($queries);
+    }
+
+    /** @return array{desktop:string,columns:string,tablet:string,mobile:string} */
+    private function emptyQueries(): array
+    {
+        return ['desktop' => '', 'columns' => '', 'tablet' => '', 'mobile' => ''];
+    }
+
+    /** @param  array<string,string>  $queries */
+    private function collect(array &$queries, array $sections): void
+    {
+        foreach ($sections as $section) {
+            $this->node($queries, $section, 'section');
+
+            foreach ($section['columns'] as $column) {
+                $this->node($queries, $column, 'column');
+
+                foreach ($column['widgets'] as $widget) {
+                    $this->node($queries, $widget, 'widget');
+                    $this->widgetExtras($queries, $widget);
+                }
+            }
+        }
+    }
+
+    /** @param  array<string,string>  $queries */
+    private function media(array $queries): string
+    {
+        return $queries['desktop']
             // El ancho de columna de escritorio no se aplica en móvil: allí van una debajo de otra salvo que se indique otro.
             .($queries['columns'] !== '' ? '@media (min-width:'.(self::MOBILE + 1)."px){\n".$queries['columns']."}\n" : '')
             .($queries['tablet'] !== '' ? '@media (max-width:'.self::TABLET."px){\n".$queries['tablet']."}\n" : '')
             .($queries['mobile'] !== '' ? '@media (max-width:'.self::MOBILE."px){\n".$queries['mobile']."}\n" : '');
-
-        return $theme['css'] !== '' ? $css."\n/* CSS propio */\n".$theme['css']."\n" : $css;
     }
 
     private function variables(array $theme): string
@@ -78,7 +110,7 @@ class CssCompiler
         return $rule('body.pb-body', ['font-family' => $theme['fontBody'], 'font-size' => $theme['fontSize'], 'color' => $theme['colorText'], 'background-color' => $theme['colorBackground']])
             // Sin color principal, los enlaces quedan como los pinte la web.
             .$rule(':where(.pb-w:not(.pb-w-html)) a', ['color' => $theme['colorAccent']])
-            .$rule('.pb-w-post-title,.pb-w-archive-title,.pb-w-heading', $headings)
+            .$rule('.pb-w-post-title,.pb-w-archive-title,.pb-w-page-title,.pb-w-heading', $headings)
             .$rule(':where(.pb-w-post-content,.pb-w-text,.pb-grid) :is(h2,h3,h4)', $headings);
     }
 

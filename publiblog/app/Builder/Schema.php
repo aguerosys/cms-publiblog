@@ -18,6 +18,12 @@ class Schema
 
     public const VERSION = 1;
 
+    /**
+     * Las páginas (p. ej. «Quiénes somos») no son una plantilla del diseño: cada una es su propio documento
+     * { v, sections } con la misma estructura. Usa la cabecera, el pie y los estilos globales del diseño.
+     */
+    public const PAGE = 'page';
+
     public const TEMPLATES = [
         'post' => 'Artículo',
         'archive' => 'Categoría y listado',
@@ -39,7 +45,8 @@ class Schema
     public static function widgets(): array
     {
         $all = array_keys(self::TEMPLATES);
-        $page = ['post', 'archive'];
+        $every = [...$all, self::PAGE];
+        $crumbs = ['post', 'archive', self::PAGE];
 
         $text = fn (string $label, string $default = '') => ['type' => 'text', 'label' => $label, 'default' => $default];
         $bool = fn (string $label, bool $default = true) => ['type' => 'bool', 'label' => $label, 'default' => $default];
@@ -59,7 +66,7 @@ class Schema
                 'updated' => $bool('Mostrar fecha de actualización', false),
             ]],
             'category' => ['label' => 'Categoría', 'group' => 'Artículo', 'in' => ['post'], 'fields' => []],
-            'breadcrumbs' => ['label' => 'Migas de pan', 'group' => 'Artículo', 'in' => $page, 'fields' => [
+            'breadcrumbs' => ['label' => 'Migas de pan', 'group' => 'Navegación', 'in' => $crumbs, 'fields' => [
                 'home' => $text('Texto del enlace a la web (vacío: nombre del blog)'),
                 'blog' => $text('Texto del enlace al blog', 'Blog'),
             ]],
@@ -74,6 +81,9 @@ class Schema
                 'x' => $bool('X'),
                 'linkedin' => $bool('LinkedIn'),
             ]],
+
+            // ---------- Página ----------
+            'page-title' => ['label' => 'Título de la página', 'group' => 'Página', 'in' => [self::PAGE], 'fields' => []],
 
             // ---------- Categoría y listado ----------
             'archive-title' => ['label' => 'Título del listado', 'group' => 'Listado', 'in' => ['archive'], 'fields' => [
@@ -106,26 +116,26 @@ class Schema
             ]],
 
             // ---------- Básicos ----------
-            'heading' => ['label' => 'Título', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'heading' => ['label' => 'Título', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'text' => $text('Texto', 'Escribe un título'),
                 'level' => $select('Nivel', ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'p' => 'Párrafo'], 'h2'),
                 'url' => $url('Enlace'),
             ]],
-            'text' => ['label' => 'Texto', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'text' => ['label' => 'Texto', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'html' => ['type' => 'rich', 'label' => 'Texto (admite <p>, <strong>, <em>, <a>, listas)', 'default' => '<p>Escribe aquí tu texto.</p>'],
             ]],
-            'image' => ['label' => 'Imagen', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'image' => ['label' => 'Imagen', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'src' => ['type' => 'image', 'label' => 'Imagen (URL o subir)', 'default' => ''],
                 'alt' => $text('Texto alternativo'),
                 'url' => $url('Enlace'),
             ]],
-            'button' => ['label' => 'Botón', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'button' => ['label' => 'Botón', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'text' => $text('Texto', 'Saber más'),
                 'url' => $url('Enlace', '#'),
                 'variant' => $select('Estilo', ['solid' => 'Relleno', 'outline' => 'Borde'], 'solid'),
                 'newTab' => $bool('Abrir en otra pestaña', false),
             ]],
-            'menu' => ['label' => 'Menú', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'menu' => ['label' => 'Menú', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'links' => ['type' => 'links', 'label' => 'Enlaces', 'default' => [['label' => 'Inicio', 'url' => '/'], ['label' => 'Blog', 'url' => '/blog/']]],
                 'collapse' => $bool('En móvil, botón «Menú»'),
             ]],
@@ -134,11 +144,11 @@ class Schema
                 'url' => $url('Enlace (vacío: la web)'),
                 'height' => $number('Alto en píxeles', 40, 16, 200),
             ]],
-            'divider' => ['label' => 'Separador', 'group' => 'Básicos', 'in' => $all, 'fields' => []],
-            'spacer' => ['label' => 'Espacio', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'divider' => ['label' => 'Separador', 'group' => 'Básicos', 'in' => $every, 'fields' => []],
+            'spacer' => ['label' => 'Espacio', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'height' => $number('Alto en píxeles', 32, 4, 400),
             ]],
-            'html' => ['label' => 'HTML libre', 'group' => 'Básicos', 'in' => $all, 'fields' => [
+            'html' => ['label' => 'HTML libre', 'group' => 'Básicos', 'in' => $every, 'fields' => [
                 'code' => ['type' => 'code', 'label' => 'HTML de la web del cliente (se publica tal cual)', 'default' => ''],
             ]],
         ];
@@ -238,6 +248,7 @@ class Schema
     {
         return [
             'templates' => self::TEMPLATES,
+            'pageTemplate' => self::PAGE,
             'widgets' => self::widgets(),
             'styles' => self::styles(),
             'section' => self::sectionFields(),

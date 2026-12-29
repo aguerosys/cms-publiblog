@@ -61,6 +61,11 @@ class Blog extends Model
         return $this->hasMany(Category::class);
     }
 
+    public function pages(): HasMany
+    {
+        return $this->hasMany(Page::class);
+    }
+
     public function media(): HasMany
     {
         return $this->hasMany(Media::class);

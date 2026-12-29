@@ -67,7 +67,7 @@ Vistas Blade en `resources/views/blogs/{plantilla}/` (`article.blade.php`, `inde
 
 ## Constructor visual
 
-Además de las plantillas Blade, un superadmin puede diseñar el blog desde el panel (secciones, columnas y bloques con arrastrar y soltar). El diseño se guarda como datos en la base de datos (`designs`) y el CMS lo convierte en las mismas páginas estáticas, con la plantilla `constructor`. Código en `publiblog/app/Builder/` y `publiblog/resources/js/builder.js`; guía de uso y despliegue en [docs/constructor-visual.md](docs/constructor-visual.md).
+Además de las plantillas Blade, un superadmin puede diseñar el blog desde el panel (secciones, columnas y bloques con arrastrar y soltar). El diseño se guarda como datos en la base de datos (`designs`) y el CMS lo convierte en las mismas páginas estáticas, con la plantilla `constructor`. Código en `publiblog/app/Builder/` y `publiblog/resources/js/builder.js`; también crea y publica páginas sueltas (`/blog/quienes-somos/`); guía de uso y despliegue en [docs/constructor-visual.md](docs/constructor-visual.md).
 
 ## Probar SFTP real en local
 

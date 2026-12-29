@@ -17,7 +17,10 @@ const dialog = $('[data-dialog]');
 
 const DEVICE_LABELS = { desktop: 'Escritorio', tablet: 'Tablet', mobile: 'Móvil' };
 const KIND_LABELS = { section: 'Sección', column: 'Columna', widget: 'Bloque' };
-const TABS = { ...schema.templates, theme: 'Estilos globales' };
+// Modo página: se edita una página suelta (/blog/{dirección}/) con los mismos bloques; sus datos viajan en design.meta.
+const PAGE = boot.mode === 'page';
+const TABS = PAGE ? { page: 'Contenido', settings: 'Ajustes de la página' } : { ...schema.templates, theme: 'Estilos globales' };
+const NO_TEMPLATE = ['theme', 'settings'];
 
 /* ---------- utilidades ---------- */
 
@@ -26,8 +29,9 @@ const object = (value) => (value && !Array.isArray(value) ? value : {});
 
 function repair(design) {
     design.theme = object(design.theme);
+    if (PAGE) design.meta = object(design.meta);
 
-    for (const name of Object.keys(schema.templates)) {
+    for (const name of PAGE ? [schema.pageTemplate] : Object.keys(schema.templates)) {
         design.templates[name] = object(design.templates[name]);
         design.templates[name].sections ??= [];
 
@@ -103,7 +107,7 @@ async function api(url, method, body) {
 const state = {
     design: repair(clone(boot.design)),
     lockVersion: boot.lockVersion,
-    tab: 'post',
+    tab: PAGE ? 'page' : 'post',
     page: 'post',
     article: '',
     category: '',
@@ -122,7 +126,7 @@ let redoStack = [];
 let lastEdit = { key: null, time: 0 };
 
 const isDirty = () => JSON.stringify(state.design) !== state.saved;
-const template = () => (state.tab === 'theme' ? null : state.design.templates[state.tab]);
+const template = () => (NO_TEMPLATE.includes(state.tab) ? null : state.design.templates[state.tab]);
 const previewPage = () => (state.tab === 'post' ? 'post' : state.tab === 'archive' ? 'archive' : state.page);
 
 function say(message, error = false) {
@@ -347,6 +351,8 @@ function renderSide() {
 
     if (state.tab === 'theme') {
         renderTheme();
+    } else if (state.tab === 'settings') {
+        renderPageSettings();
     } else if (state.selected && find(state.selected)) {
         renderSettings(find(state.selected));
     } else {
@@ -434,7 +440,7 @@ function renderContent(kind, node) {
         const fields = schema.widgets[node.type].fields;
 
         if (!Object.keys(fields).length) {
-            side.append(el('p', { class: 'bx-note' }, 'Este bloque toma su contenido del artículo. Ajusta su aspecto en «Estilo».'));
+            side.append(el('p', { class: 'bx-note' }, (PAGE ? 'Este bloque toma su contenido de los datos de la página. Ajusta su aspecto en «Estilo».' : 'Este bloque toma su contenido del artículo. Ajusta su aspecto en «Estilo».')));
         }
 
         renderFields(fields, node.settings, `${node.id}.settings`);
@@ -603,6 +609,32 @@ function linksControl(label, links, set) {
     return box;
 }
 
+/** Dirección pública de la página: la publicada, o la que tendría con la dirección que se está escribiendo. */
+const pageUrl = () => (boot.live ? boot.pageUrl : `${boot.pageBase}${state.design.meta?.slug || 'direccion'}/`);
+
+/** Título, dirección y datos para buscadores de la página que se edita. */
+function renderPageSettings() {
+    const meta = state.design.meta;
+    const set = (key) => (value) => mutate(() => { meta[key] = value; }, { key: `meta.${key}`, panel: false });
+
+    side.append(el('div', { class: 'bx-head' }, el('strong', {}, 'Ajustes de la página')));
+    side.append(control({ type: 'text', label: 'Título de la página' }, meta.title ?? '', set('title')));
+
+    if (boot.live) {
+        side.append(el('label', { class: 'bx-field' }, el('span', {}, 'Dirección'), el('input', { type: 'text', disabled: true, value: boot.pageUrl })));
+        side.append(el('p', { class: 'bx-note' }, 'La dirección no se puede cambiar mientras la página está en la web: la antigua quedaría en un 404. Para otra dirección, duplica la página o retírala antes.'));
+    } else {
+        side.append(control({ type: 'text', label: 'Dirección (después de /blog/)' }, meta.slug ?? '', set('slug')));
+        side.append(el('p', { class: 'bx-note' }, `Quedará en ${pageUrl()}. Solo minúsculas, números y guiones; al guardar se corrige.`));
+    }
+
+    side.append(el('h3', {}, 'Buscadores'));
+    side.append(control({ type: 'text', label: 'Título para buscadores (opcional)' }, meta.meta_title ?? '', set('meta_title')));
+    side.append(control({ type: 'textarea', label: 'Descripción para buscadores (opcional)' }, meta.meta_description ?? '', set('meta_description')));
+    side.append(control({ type: 'bool', label: 'No mostrar esta página en buscadores (noindex)' }, !!meta.noindex, set('noindex')));
+    side.append(el('p', { class: 'bx-note' }, 'Sin título o descripción propios se usan el título de la página y el principio de su texto. Una página con noindex tampoco entra en el sitemap.'));
+}
+
 function renderTheme() {
     side.append(el('div', { class: 'bx-head' }, el('strong', {}, 'Estilos globales')));
     side.append(el('p', { class: 'bx-note' }, 'Lo que dejes vacío se toma de las hojas de estilo de la web.'));
@@ -627,7 +659,7 @@ async function loadCanvas() {
     const sequence = ++renderSequence;
 
     try {
-        const { html } = await api(urls.preview, 'POST', {
+        const { html } = await api(urls.preview, 'POST', PAGE ? { payload: base64(JSON.stringify(state.design)) } : {
             payload: base64(JSON.stringify(state.design)),
             active: state.tab === 'theme' ? 'header' : state.tab,
             page: previewPage(),
@@ -698,8 +730,13 @@ function wire(doc) {
         event.preventDefault();
         const node = event.target.closest('[data-pb-node]');
 
+        if (node && state.tab === 'settings') {
+            state.tab = 'page';
+            renderTabs();
+        }
+
         if (node) select(node.dataset.pbNode);
-        else if (state.tab !== 'theme') select(null);
+        else if (!NO_TEMPLATE.includes(state.tab)) select(null);
     }, true);
 
     doc.addEventListener('submit', (event) => event.preventDefault(), true);
@@ -870,6 +907,14 @@ const actions = (...buttons) => el('div', { class: 'bx-dialog-actions' }, ...but
 async function publish() {
     if (!(await save())) return;
 
+    if (PAGE) {
+        openDialog(el('h2', {}, boot.live ? '¿Publicar los cambios de la página?' : '¿Publicar la página?'),
+            el('p', {}, `Quedará en la web en ${pageUrl()}.`),
+            boot.active ? null : el('p', { class: 'bx-warn' }, 'Este blog todavía no usa el constructor visual: hasta que publiques su diseño no se podrá publicar la página.'),
+            actions(button('Cancelar', () => dialog.close()), button('Publicar', confirmPublish, { class: 'bx-primary' })));
+        return;
+    }
+
     const first = !boot.active ? ' El blog dejará de usar su plantilla actual y pasará a usar este diseño.' : '';
     openDialog(el('h2', {}, '¿Publicar el diseño?'),
         el('p', {}, `Se regenerarán todas las páginas publicadas del blog con este diseño.${first}`),
@@ -917,7 +962,7 @@ function showHistory() {
         button('Recuperar como borrador', () => restore(v.number))));
 
     openDialog(el('h2', {}, 'Historial de publicaciones'),
-        rows.length ? el('ul', { class: 'bx-versions' }, ...rows) : el('p', {}, 'Todavía no se ha publicado ningún diseño.'),
+        rows.length ? el('ul', { class: 'bx-versions' }, ...rows) : el('p', {}, PAGE ? 'Todavía no se ha publicado esta página.' : 'Todavía no se ha publicado ningún diseño.'),
         actions(button('Cerrar', () => dialog.close())));
 }
 
@@ -1006,6 +1051,8 @@ function renderTabs() {
         renderCanvas(0);
     }, { class: key === state.tab ? 'is-on' : '', 'data-tab': key })));
 
+    if (PAGE) return;
+
     const page = previewPage();
     $('[data-page-wrap]').hidden = state.tab === 'post' || state.tab === 'archive';
     $('[data-article-wrap]').hidden = page !== 'post';
@@ -1042,11 +1089,13 @@ function shortcuts(event) {
     }
 }
 
-$('[data-article]').append(el('option', { value: '' }, boot.articles.length ? 'El último' : 'De ejemplo'), ...boot.articles.map((a) => el('option', { value: a.id }, a.title)));
-$('[data-category]').append(el('option', { value: '' }, 'General'), ...boot.categories.map((c) => el('option', { value: c.slug }, c.name)));
-$('[data-article]').addEventListener('change', (e) => { state.article = e.target.value; renderCanvas(0); });
-$('[data-category]').addEventListener('change', (e) => { state.category = e.target.value; renderCanvas(0); });
-$('[data-page]').addEventListener('change', (e) => { state.page = e.target.value; renderTabs(); renderCanvas(0); });
+if (!PAGE) {
+    $('[data-article]').append(el('option', { value: '' }, boot.articles.length ? 'El último' : 'De ejemplo'), ...boot.articles.map((a) => el('option', { value: a.id }, a.title)));
+    $('[data-category]').append(el('option', { value: '' }, 'General'), ...boot.categories.map((c) => el('option', { value: c.slug }, c.name)));
+    $('[data-article]').addEventListener('change', (e) => { state.article = e.target.value; renderCanvas(0); });
+    $('[data-category]').addEventListener('change', (e) => { state.category = e.target.value; renderCanvas(0); });
+    $('[data-page]').addEventListener('change', (e) => { state.page = e.target.value; renderTabs(); renderCanvas(0); });
+}
 document.querySelectorAll('[data-device]').forEach((b) => b.addEventListener('click', () => setDevice(b.dataset.device)));
 $('[data-undo]').addEventListener('click', () => travel(undoStack, redoStack));
 $('[data-redo]').addEventListener('click', () => travel(redoStack, undoStack));

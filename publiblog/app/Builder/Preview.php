@@ -33,6 +33,26 @@ class Preview
         return $this->localImages($blog, $html);
     }
 
+    /**
+     * Una página del constructor tal como quedaría. Cabecera, pie y estilos son los del diseño que se pasa
+     * (el publicado, o el borrador si el blog todavía no usa el constructor); el contenido, el de la página.
+     *
+     * @param  array{id?:string,title:string,slug:string,meta_title:?string,meta_description:?string,noindex:bool,sections:array}  $page
+     */
+    public function page(Blog $blog, array $design, array $page): string
+    {
+        $preview = clone $blog;
+        $preview->template = Schema::TEMPLATE;
+        $preview->ssi_enabled = false;
+
+        $page['id'] = (string) ($page['id'] ?? '0');
+        $page['slug'] = $page['slug'] !== '' ? $page['slug'] : 'pagina';
+
+        $html = $this->renderer->withDesign(['design' => $design, 'edit' => true, 'active' => Schema::PAGE], fn () => $this->renderer->renderPage($preview, $page));
+
+        return $this->localImages($blog, $html);
+    }
+
     private function article(Blog $blog, ?string $publicId): array
     {
         $query = Article::where('blog_id', $blog->id)->whereNotNull('slug');

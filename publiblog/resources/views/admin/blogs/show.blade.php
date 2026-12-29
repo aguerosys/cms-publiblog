@@ -93,11 +93,18 @@
                     ? 'Las páginas se generan con el diseño publicado en el constructor.'
                     : 'Puedes diseñar el blog con el constructor visual. No cambia nada en la web hasta que publiques el diseño.' }}
             </p>
+            @php
+                $pagesTotal = $blog->pages()->count();
+                $pagesLive = $blog->pages()->whereNotNull('published')->count();
+            @endphp
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <a href="{{ route('design.edit', $blog) }}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Abrir el constructor</a>
+                <a href="{{ route('pages.index', $blog) }}" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50">
+                    Páginas ({{ $pagesTotal }}{{ $pagesLive ? ', '.$pagesLive.' en la web' : '' }})
+                </a>
                 @if($blog->template === 'constructor')
                     <form method="POST" action="{{ route('design.deactivate', $blog) }}"
-                          onsubmit="return confirm({{ \Illuminate\Support\Js::from('«'.$blog->name.'» volverá a su plantilla anterior y se regenerarán sus páginas. ¿Continuar?') }})">
+                          onsubmit="return confirm({{ \Illuminate\Support\Js::from('«'.$blog->name.'» volverá a su plantilla anterior y se regenerarán sus páginas.'.($pagesLive ? ' Sus '.$pagesLive.' páginas del constructor dejarán de estar en la web (se conservan en el CMS y vuelven al reactivar el constructor).' : '').' ¿Continuar?') }})">
                         @csrf
                         <button class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50">Volver a la plantilla anterior</button>
                     </form>
